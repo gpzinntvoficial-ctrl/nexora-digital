@@ -119,10 +119,23 @@ let order=(await q.json())[0];
 if(!order&&b.action)return Response.json({error:'Pedido não encontrado'},{status:404});
 if(!order)order=await findPending();
 if(!order){
-  q=await db('nexora_promotions?select=id,title,price_cents&active=eq.true&kind=eq.ad&id=in.('+ids.join(',')+')');
+  q=await db('nexora_promotions?select=id,title,price_cents,option_label,parent_id&active=eq.true&kind=eq.ad&id=in.('+ids.join(',')+')');
   if(!q.ok)throw Error('catalog lookup failed');
   const items=await q.json();
   if(items.length!==ids.length||items.some(x=>!Number.isSafeInteger(x.price_cents)||x.price_cents<=0))return Response.json({error:'Produto indisponível'},{status:400});
+  const parents=[...new Set(items.map(x=>x.parent_id).filter(Boolean))];
+  const names=new Map();
+  if(parents.length){
+    const res=await db('nexora_promotions?select=id,title&kind=eq.ad&active=eq.true&id=in.('+parents.join(',')+')');
+    if(!res.ok)throw Error('parent lookup failed');
+    for(const row of await res.json())names.set(row.id,row.title);
+    if(names.size!==parents.length)return Response.json({error:'Anúncio indisponível'},{status:400});
+  }
+  for(const item of items){
+    if(item.parent_id)item.title=names.get(item.parent_id)+' · '+item.title;
+    else if(item.option_label)item.title+=' · '+item.option_label;
+    delete item.option_label;
+  }
   const amount=items.reduce((sum,item)=>sum+item.price_cents,0);
   q=await db('nexora_orders',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({
     id:b.orderId,user_id:user.id,items,amount_cents:amount,status:'pending',pix_cart_key:cartKey,coupon_code:couponCode||null
