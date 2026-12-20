@@ -218,30 +218,4 @@ async function sendOrderEmails(env){
   if(code<200||code>=300)console.warn('Nexora: e-mail pendente',code);
  }));
 }
-async function testMail(request,env){
- const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
- if(request.method!=='POST')return reply({error:'Método inválido'},405);
- const token=request.headers.get('Authorization');
- if(!token?.startsWith('Bearer ')||!env.SUPABASE_SERVICE_ROLE_KEY)return reply({error:'Não autorizado'},401);
- const auth=await fetch(SUPABASE+'/auth/v1/user',{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:token}});
- if(!auth.ok)return reply({error:'Sessão inválida'},401);
- const user=await auth.json();
- if(!UUID.test(user.id)||!user.email_confirmed_at)return reply({error:'Não autorizado'},403);
- const role=await fetch(SUPABASE+'/rest/v1/nexora_admin_accounts?select=user_id&user_id=eq.'+user.id,{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:token}});
- if(!role.ok)return reply({error:'Falha ao verificar permissões administrativas (HTTP '+role.status+')'},503);const roles=await role.json();if(!Array.isArray(roles)||!roles.some(row=>row.user_id===user.id))return reply({error:'Acesso administrativo necessário'},403);
- if(!env.BREVO_API_KEY?.trim())return reply({error:'Segredo BREVO_API_KEY ausente no Worker publicado'},503);if(!env.BREVO_SENDER_EMAIL?.trim())return reply({error:'Variável BREVO_SENDER_EMAIL ausente no Worker publicado'},503);
- const results=[];
- for(const kind of ['paid','delivered']){
-  const job={event_kind:kind,order_ref:'TESTE-00',cents:1000,recipient:env.BREVO_SENDER_EMAIL,job:'nexora-test-'+kind+'-'+Math.floor(Date.now()/60000)};
-  const payload=orderEmailPayload(env,job);
-  payload.subject='[TESTE] '+payload.subject;
-  payload.textContent='SIMULAÇÃO — nenhuma compra ou cobrança foi criada.\n\n'+payload.textContent;
-  payload.htmlContent='<p><strong>SIMULAÇÃO — nenhuma compra ou cobrança foi criada.</strong></p>'+payload.htmlContent;
-  payload.tags=['nexora-test'];
-  const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',signal:AbortSignal.timeout(8000),headers:{accept:'application/json','content-type':'application/json','api-key':env.BREVO_API_KEY},body:JSON.stringify(payload)});
-  const data=await res.json().catch(()=>({}));
-  results.push({kind,ok:res.ok,status:res.status});
- }
- return results.every(x=>x.ok)?reply({ok:true,results}):reply({error:'Resultado do teste: '+results.map(x=>x.kind+' HTTP '+x.status).join(', '),results},502);
-}
-export default {scheduled(_event,env,ctx){ctx.waitUntil(reconcilePayments(env));ctx.waitUntil(sendOrderEmails(env))},async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/admin/test-email'){try{return await testMail(request,env)}catch{return Response.json({error:'Falha de conexão com o serviço de e-mail'},{status:503})}}if(url.pathname==='/api/payment/webhook'){try{return await paymentWebhook(request,env,url)}catch{return new Response(null,{status:503})}}if(url.pathname==='/api/payment/pix'&&request.method==='POST'){try{return await pix(request,env)}catch{return Response.json({error:'Pagamento temporariamente indisponível'},{status:503})}}if(url.pathname==='/api/payment/config'){if(request.method!=='GET')return new Response(null,{status:405});let verified=false,validationStatus='not_configured';if(env.MP_ACCESS_TOKEN){try{const r=await fetch('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN}});verified=r.ok;validationStatus=r.status;await r.body?.cancel()}catch{validationStatus='connection_error'}}let databaseVerified=false,databaseStatus='not_configured';if(env.SUPABASE_SERVICE_ROLE_KEY){try{const k=env.SUPABASE_SERVICE_ROLE_KEY;const headers={apikey:k};if(!k.startsWith('sb_secret_'))headers.Authorization='Bearer '+k;const db=await fetch('https://vmdnzgtbrqjvgnmpnajr.supabase.co/rest/v1/nexora_orders?select=id&limit=0',{headers});databaseVerified=db.ok;databaseStatus=db.status;await db.body?.cancel()}catch{databaseStatus='connection_error'}}return Response.json({configured:Boolean(env.MP_ACCESS_TOKEN),verified,validationStatus,databaseVerified,databaseStatus,checkoutAvailable:false},{headers:{'Cache-Control':'no-store'}})}if(url.pathname.startsWith('/api/'))return Response.json({error:'Endpoint indisponível'},{status:404});return env.ASSETS.fetch(request)}};
+export default {scheduled(_event,env,ctx){ctx.waitUntil(reconcilePayments(env));ctx.waitUntil(sendOrderEmails(env))},async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/payment/webhook'){try{return await paymentWebhook(request,env,url)}catch{return new Response(null,{status:503})}}if(url.pathname==='/api/payment/pix'&&request.method==='POST'){try{return await pix(request,env)}catch{return Response.json({error:'Pagamento temporariamente indisponível'},{status:503})}}if(url.pathname==='/api/payment/config'){if(request.method!=='GET')return new Response(null,{status:405});let verified=false,validationStatus='not_configured';if(env.MP_ACCESS_TOKEN){try{const r=await fetch('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN}});verified=r.ok;validationStatus=r.status;await r.body?.cancel()}catch{validationStatus='connection_error'}}let databaseVerified=false,databaseStatus='not_configured';if(env.SUPABASE_SERVICE_ROLE_KEY){try{const k=env.SUPABASE_SERVICE_ROLE_KEY;const headers={apikey:k};if(!k.startsWith('sb_secret_'))headers.Authorization='Bearer '+k;const db=await fetch('https://vmdnzgtbrqjvgnmpnajr.supabase.co/rest/v1/nexora_orders?select=id&limit=0',{headers});databaseVerified=db.ok;databaseStatus=db.status;await db.body?.cancel()}catch{databaseStatus='connection_error'}}return Response.json({configured:Boolean(env.MP_ACCESS_TOKEN),verified,validationStatus,databaseVerified,databaseStatus,checkoutAvailable:false},{headers:{'Cache-Control':'no-store'}})}if(url.pathname.startsWith('/api/'))return Response.json({error:'Endpoint indisponível'},{status:404});return env.ASSETS.fetch(request)}};
