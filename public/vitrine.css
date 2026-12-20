@@ -13,12 +13,16 @@
 #store .shopHead,.journeyTop {background:#121612;border-bottom:1px solid #373d36}
 #store .shopBar {display:flex;height:66px;padding-block:0;gap:24px}
 #store .shopActions {margin-left:auto}
-#store .catalogLinks {display:flex;gap:16px;margin-left:20px}
-#store .catalogLinks button {color:#d9ded4;background:transparent;font-size:14px;padding:8px 4px}
-#store .catalogLinks button:hover {color:#d3f85c}
+#store .catalogLinks {display:flex;align-self:stretch;gap:clamp(10px,1.6vw,26px);margin:auto}
+#store .catalogLinks button {
+  color:#d9ded4;background:transparent;font-size:14px;font-weight:600;
+  padding:0 2px;min-height:44px;border-radius:0;white-space:nowrap;
+}
+#store .catalogLinks button:hover,#store .catalogLinks button[aria-pressed=true] {color:#d3f85c}
+#store .catalogLinks button[aria-pressed=true] {box-shadow:inset 0 -2px #d3f85c}
 #store #nxHome svg path,.journeyLogo svg path {fill:#cbea6a}
 #store #nxHome svg path+path,.journeyLogo svg path+path {fill:#80953e}
-#store #nxAccount {border-radius:6px;background:#d3f85c;color:#192012}
+#store .shopActions #nxAccount {border-radius:6px;background:#d3f85c;color:#192012}
 #store .shopInner {padding-top:clamp(18px,2.5vw,36px)}
 #store .catalogHero {
   display:grid;grid-template-columns:1.1fr 1fr;isolation:isolate;overflow:hidden;
@@ -69,7 +73,7 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
   #store #nxFilters>button[data-filter]:hover::before {transform:scale(1.07)}
 }
-#store #count,#store #adsCount {background:var(--wash);color:var(--text)}
+#store #navCart #count,#store #adsCount {background:#30382a;color:#e5f5c7}
 #store #bestRail {margin:0 0 32px}
 #store #bestRail button,#store .marketCard,#store .shopBlank {border-radius:8px;box-shadow:none}
 #store #promoAds {grid-template-columns:repeat(auto-fill,minmax(min(100%,204px),1fr));gap:14px}
@@ -88,16 +92,20 @@
 #adminPanel :is(.kpis>*,.box,#plotCard,.shopTile) {background:#1c211d;border-radius:8px;box-shadow:none}
 #adminPanel .primary {background:#d3f85c;color:#1c2410}
 #adminPanel #deskNav>button[aria-current=page] {background:#29331d;color:#d3f85c}
+@media(max-width:990px) {
+  #store .shopBar {height:auto;flex-wrap:wrap;gap:0;padding-top:8px}
+  #store .catalogLinks {order:3;width:100%;justify-content:space-between;gap:12px;overflow-x:auto}
+  #store .catalogLinks button {font-size:13px;flex:none}
+  #store [tabindex="-1"],#store #adsSection {scroll-margin-top:115px}
+}
 @media(max-width:800px) {
-  #store .shopBar {height:58px}
   #store .heroCopy {padding:24px}
   #store .heroCopy h1 {font-size:clamp(30px,5.2vw,45px)}
   #store #nxFilters {grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
-  #store .catalogLinks {margin-left:0;gap:8px}
 }
 @media(max-width:580px) {
-  #store .catalogLinks {display:none}
-  #store .shopBar {gap:10px}
+  #store .catalogLinks {gap:7px}
+  #store .catalogLinks button {font-size:12px;padding-inline:0}
   #store .catalogHero {grid-template-columns:1fr}
   #store .heroPhoto {grid-row:1;height:clamp(128px,39vw,185px);object-position:50% 52%}
   #store .heroCopy {padding:22px 18px}

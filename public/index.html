@@ -11,10 +11,7 @@
        <path fill="#8c51ff" d="M15 2H25L34 18L43 2H52L36 40H26L17 24L9 40H0Z"/><path fill="url(#storeLogo)" d="M0 40 15 2H25L9 40ZM26 40 43 2H52L36 40Z"/>
      </svg><span>NEXORA<small>DIGITAL</small></span>
     </button>
-    <nav class="catalogLinks" aria-label="Navegação da loja">
-      <button type="button" data-section="categoryTitle">Categorias</button>
-      <button type="button" data-section="adsTitle">Catálogo</button>
-    </nav>
+    <nav class="catalogLinks" aria-label="Atalhos do catálogo"></nav>
     <div class="shopActions">
       <button type="button" id="changeTheme" aria-label="Usar tema escuro" title="Usar tema escuro"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 10 11Z"/></svg> <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
       <button id="bell" type="button" hidden aria-label="Notificações" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17q2-3 2-8a6 6 0 1 1 12 0q0 5 2 8ZM10 21q2 2 4 0M12 2v1"/></svg><b id="bellCount" hidden></b></button>
@@ -233,7 +230,7 @@
 const $=id=>document.getElementById(id);
 let category='Todos',campaigns=[],campaignIndex=0,slideTimer;
 function render(){
-  $('nxFilters').querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===category)));
+  document.querySelectorAll('#store [data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===category)));
   $('shopCampaign').hidden=!campaigns.length||category!=='Todos'||!!$('search').value.trim();
   window.renderNexoraAds?.()
 }
@@ -264,20 +261,29 @@ document.addEventListener('keydown',e=>{
   }
 });
 $('nxAccount').onclick=$('navLogout').onclick=()=>{closeNav();$('logoutBtn').click()};
-document.querySelectorAll('[data-section]').forEach(button=>{
-  button.onclick=()=>{
-    const section=$(button.dataset.section);
-    section.focus({preventScroll:true});
-    section.scrollIntoView({block:'start'});
-  };
-});
+const catalogLinks=document.querySelector('.catalogLinks');
+for(const tile of $('nxFilters').children){
+  const shortcut=tile.cloneNode(true);
+  if(tile.dataset.filter==='Todos'){
+    shortcut.textContent='Ver tudo';
+    shortcut.removeAttribute('aria-label');
+  }
+  catalogLinks.append(shortcut);
+}
 $('search').oninput=render;
 $('nxSort').onchange=render;
 function browse(key){
   category=key;$('search').value='';closeNav();render();window.scrollTo(0,0)
 }
 $('nxHome').onclick=()=>{window.resetMarketFilters?.();$('nxSort').value='';browse('Todos')};
-$('nxFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>browse(b.dataset.filter));
+document.querySelectorAll('#store [data-filter]').forEach(button=>{
+  button.onclick=()=>{
+    if(button.dataset.filter==='Todos')$('nxHome').click();
+    else browse(button.dataset.filter);
+    $('adsTitle').focus({preventScroll:true});
+    $('adsSection').scrollIntoView({block:'start'});
+  };
+});
 function showCampaign(i){
   const slide=campaigns[i];if(!slide)return;
   campaignIndex=i;
