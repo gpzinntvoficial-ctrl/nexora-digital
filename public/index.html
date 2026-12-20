@@ -62,7 +62,7 @@
 </nav>
    <style>#nxTopics{margin:18px 0 24px;padding:16px;border:1px solid #8c65d455;border-radius:16px}#nxTopicButtons,#nxSearchHints{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#nxTopicButtons button,#nxSearchHints button{font:inherit;font-size:13px;padding:8px 12px;border:1px solid #8c65d466;border-radius:999px;background:transparent;color:inherit;cursor:pointer}#nxTopicButtons button[aria-pressed=true],#nxSearchHints button:hover{background:#7042c8;color:white;border-color:#7042c8}#nxSearchHints button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nxTopics[hidden]{display:none}</style><section id="nxTopics" aria-label="Subcategorias" hidden><strong>Explore por produto</strong><div id="nxTopicButtons"></div></section>
    <section class="adRail" id="bestRail" hidden><h2>Mais vendidos</h2><div></div></section>
-    <section id="adsSection" aria-labelledby="adsTitle">
+    <section id="flashCampaigns" class="flashCampaigns" hidden><h2>Ofertas por tempo limitado</h2><div id="flashCampaignList"></div><p id="flashStatus" role="status"></p></section><section id="adsSection" aria-labelledby="adsTitle">
      <div class="shopTools">
        <div class="nameRow"><h2 id="adsTitle" tabindex="-1">Todos os produtos</h2><span id="adsCount" role="status">Buscando…</span></div>
        <div class="shopSort"><label class="sortField"><select id="nxAvailability" aria-label="Disponibilidade"><option value="">Disponibilidade</option><option value="ready">Em estoque</option><option value="empty">Esgotados</option></select></label><details id="priceDrop"><summary id="priceLabel">Preço</summary><form id="priceForm"><strong>Faixa de preço</strong><label>Mínimo (R$)<input type="number" id="priceMin" min="0" step=".01" inputmode="decimal" placeholder="0,00"></label><label>Máximo (R$)<input type="number" id="priceMax" min="0" step=".01" inputmode="decimal" placeholder="Sem limite"></label><small role="status" id="priceError"></small><button id="priceOff" type="button">Limpar</button><button type="submit">Aplicar</button></form></details><label class="sortField"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4"/></svg><select id="nxSort" aria-label="Ordenar produtos"><option value="">Destaques</option><option value="low">Menor preço</option><option value="high">Maior preço</option><option value="sold">Mais vendidos</option></select><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
@@ -98,7 +98,7 @@
     <button data-admin-tab="support"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> Suporte</button>
     <button data-admin-tab="post"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM8 3v4m8-4v4m-8 7 3 3 5-6"/></svg> Pós-venda</button><button data-admin-tab="finance"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11m8 9V4m8 16V8"/></svg> Financeiro</button>
     <small>Minha loja</small>
-    <button data-admin-tab="coupons"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6ZM14 5v2m0 4v2m0 4v2"/></svg> Cupons</button>
+    <button data-admin-tab="marketing"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l14-6v16L3 14zM17 9h3v6h-3M6 15l2 6"/></svg> Marketing</button><button data-admin-tab="coupons"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6ZM14 5v2m0 4v2m0 4v2"/></svg> Cupons</button>
     <button data-admin-tab="banner"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l6-6 4 4 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg> Vitrine</button>
     <button data-admin-tab="team" id="nxAdminAccountsOpen"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2Q8 5 4 5v7q0 6 8 10 8-4 8-10V5q-4 0-8-3Zm-4 10 3 3 5-6"/></svg> Equipe</button>
     <div class="navEnd"><button id="adminClose"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 5 3h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v8h14v-8M10 21v-5h4v5"/></svg> Voltar à loja <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg></button></div>
@@ -179,7 +179,10 @@
       </div>
       <div id="orderRows"></div><div class="pagers" id="orderPages"></div>
     </section>
-    <section data-view="post" hidden class="postDesk">
+    <section data-view="marketing" class="postDesk marketingDesk" hidden>
+  <div class="postKpis"><div class="sheet"><span>Cupons ativos</span><strong id="campaignActive">—</strong></div><div class="sheet"><span>Compras confirmadas com cupom</span><strong id="campaignPaid">—</strong></div><div class="sheet"><span>Descontos concedidos</span><strong id="campaignDiscount">—</strong></div></div>
+  <div class="sheet"><div class="line5"><h2>Desempenho das campanhas</h2><button data-go="coupons" class="primary">Gerenciar campanhas e cupons</button></div><p>Valores registrados em pedidos pagos ou entregues; reservas pendentes não entram neste relatório.</p><div id="marketingRows" aria-live="polite"></div></div>
+</section><section data-view="post" hidden class="postDesk">
   <div class="postKpis"><div class="sheet"><span>Reembolsos em análise</span><strong id="postPending">—</strong></div><div class="sheet"><span>Opções com estoque baixo</span><strong id="postLow">—</strong></div><div class="sheet"><span>Pedidos confirmados · 30 dias</span><strong id="postConfirmed">—</strong></div></div>
   <div class="sheet"><div class="line5"><h2>Solicitações de reembolso</h2><select id="postRefundFilter" aria-label="Filtrar reembolsos"><option value="">Todas</option><option value="pending">Em análise</option><option value="approved_for_processing">Aprovadas para processamento</option><option value="rejected">Não aprovadas</option></select></div><div id="postRefundRows" aria-live="polite"></div></div>
   <div class="postColumns"><div class="sheet"><h2>Estoque baixo (até 5)</h2><div id="postStockRows"></div></div><div class="sheet"><h2>Mais vendidos</h2><p>Pedidos confirmados criados nos últimos 30 dias.</p><div id="postTopRows"></div><button data-go="finance" class="subtle">Ver faturamento e taxas</button></div></div>
@@ -238,7 +241,7 @@
     <div id="deskDialogContent"></div>
   </dialog>
   <dialog id="productDialog" aria-labelledby="promoEditorTitle"><button class="icon close5" data-close aria-label="Fechar"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button><form id="promoForm"><h3 id="promoEditorTitle">Novo anúncio</h3><img id="promoPreview" hidden alt="Prévia da imagem"><select id="promoKind" hidden><option value="banner">Carrossel</option><option value="ad">Anúncio</option></select><label>Título<input id="promoTitle" placeholder="Nome do produto" required maxlength="120"></label><label id="baseLabel">Nome da opção principal<input id="baseOption" maxlength="100" placeholder="Ex. Edição padrão"></label><div class="promoNumbers" id="promoInventory"><label>Preço em reais<input id="promoPrice" type="number" min="0.01" max="100000" step="0.01" placeholder="19,90"></label><label>Estoque disponível<input id="promoStock" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="Unidades"></label></div><small id="promoStockHelp"></small><label id="promoOldPriceLabel">Preço anterior (R$, opcional)<input id="promoOldPrice" type="number" min="0.01" max="100000" step="0.01"></label><section id="promoExtraChoices" style="border:1px solid currentColor;border-radius:12px;padding:12px;margin:12px 0"><strong>Variações do anúncio</strong><p>Adicione outras opções com preço e estoque próprios. As opções existentes podem ser editadas na lista de anúncios.</p><div id="promoChoiceRows"></div><button type="button" id="promoAddChoice">+ Adicionar variação</button></section><label>Descrição<textarea id="promoDesc" placeholder="Detalhes do produto" maxlength="500"></textarea></label><label>Categoria<select id="promoCategory"><option>Sem categoria</option><option>Jogos</option><option>Streaming</option><option>Inteligência artificial</option><option>Serviços</option></select></label><label id="promoSubLabel">Subcategoria<select id="promoSubcategory"><option value="">Identificação automática</option></select></label><label>Imagem (JPG, PNG ou WebP, até 1 MB)<input id="promoImage" type="file" accept="image/jpeg,image/png,image/webp"></label><section id="galleryEditor"><label>Galeria do anúncio<input id="extraFiles" type="file" multiple accept="image/jpeg,image/webp,image/png"></label><small>Até 5 fotos além da capa · 5 MB por foto</small><div id="extraPreview"></div><small id="photoNote" role="status"></small></section><label>Ordem de exibição<input id="promoPosition" type="number" required min="0" max="1000000" value="0"></label><button type="button" id="nxAdPreviewButton">Visualizar anúncio</button><section id="nxAdPreview" hidden aria-live="polite" style="border:1px solid #8c65d466;border-radius:14px;padding:16px;margin:12px 0"></section><button class="primary" id="promoSave">Salvar e publicar</button><button type="button" id="promoReset">Cancelar</button><p id="adminStatus" role="status"></p></form></dialog>
-  <dialog id="couponDialog" aria-labelledby="couponEditorTitle"><button class="icon close5" data-close aria-label="Fechar"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button><form id="couponEditor"><h3 id="couponEditorTitle">Novo cupom</h3><label>Código<input id="couponCode" required maxlength="40" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}" placeholder="EXEMPLO10"></label><label>Tipo de desconto<select id="couponMode"><option value="percent">Porcentagem</option><option value="fixed">Valor em reais</option></select></label><label id="couponValueLabel"><span>Desconto (%)</span><input id="couponValue" type="number" required min="1" max="99" step="1"></label><label>Vencimento (opcional)<input id="couponExpires" type="datetime-local"></label><label>Limite de usos (opcional)<input id="couponMaxUses" type="number" min="1" max="1000000" step="1"></label><div class="couponActions"><button class="primary" type="submit">Salvar cupom</button><button id="couponReset" type="button" hidden>Cancelar edição</button></div><p id="couponEditorStatus" role="status"></p></form></dialog>
+  <dialog id="couponDialog" aria-labelledby="couponEditorTitle"><button class="icon close5" data-close aria-label="Fechar"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button><form id="couponEditor"><h3 id="couponEditorTitle">Novo cupom</h3><label>Código<input id="couponCode" required maxlength="40" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,39}" placeholder="EXEMPLO10"></label><label>Tipo de desconto<select id="couponMode"><option value="percent">Porcentagem</option><option value="fixed">Valor em reais</option></select></label><label id="couponValueLabel"><span>Desconto (%)</span><input id="couponValue" type="number" required min="1" max="99" step="1"></label><label>Início programado (opcional)<input id="couponStarts" type="datetime-local"></label><label>Vencimento (opcional)<input id="couponExpires" type="datetime-local"></label><label class="campaignCheck"><input id="couponFirst" type="checkbox"> Somente primeira compra</label><label class="campaignCheck"><input id="couponPublic" type="checkbox"> Exibir como oferta relâmpago na loja (exige vencimento)</label><label>Limite de usos (opcional)<input id="couponMaxUses" type="number" min="1" max="1000000" step="1"></label><div class="couponActions"><button class="primary" type="submit">Salvar cupom</button><button id="couponReset" type="button" hidden>Cancelar edição</button></div><p id="couponEditorStatus" role="status"></p></form></dialog>
 </section>
 
 <script>
@@ -454,7 +457,7 @@ window.setNexoraSlides=slides=>{
         <p>Subtotal <strong id="realSubtotal">R$ 0,00</strong></p>
         <p id="cartDiscountLine" hidden>Desconto <strong id="cartDiscountValue"></strong></p>
         <p class="sumLine">Total no Pix <strong id="realTotal">R$ 0,00</strong></p>
-        <button class="accentBtn" id="realCheckout" disabled>Continuar</button><small id="cartNotice" role="status"></small>
+        <button class="accentBtn" id="realCheckout" disabled>Continuar</button><small id="cartNotice" role="status"></small><label id="rememberCartLabel" class="campaignCheck" hidden><input type="checkbox" id="rememberCart"> Lembrar meu carrinho neste navegador por 7 dias</label>
       </aside>
       <section class="jxRail" id="cartSuggestions" hidden><h2>Disponíveis na loja</h2><div></div></section>
     </div>
@@ -599,7 +602,7 @@ async function refresh(){
   const {data,error}=await sb.auth.getUser();
   if(checkId!==accountCheck)return;
   const user=error?null:data.user;
-  checkoutUser=user?.email_confirmed_at?user.id:null;
+  checkoutUser=user?.email_confirmed_at?user.id:null;switchBasketOwner(checkoutUser);
   el('adminBadge').hidden=true;
   if(checkoutUser){
     const {data:role,error:roleError}=await sb.from('nexora_admin_accounts').select('user_id').eq('user_id',user.id).maybeSingle();
@@ -619,7 +622,7 @@ function requestLogin(){loginRequested=true;setMode('login');el('store').hidden=
     if(!deskRoot.hidden)leaveAdmin();
     setTimeout(()=>void refresh(),0)
   }
-  if(event==='SIGNED_OUT'){++accountCheck;leaveAdmin();clearAdminOrders();el('adminBadge').hidden=true;checkoutUser=null;closeProfile();el('profileAvatar').hidden=true;el('profileAvatar').removeAttribute('src');closePix();closeRealCart();supportChat=false;closePurchaseChat();display(null)}});let originalStock=null;let editing=null,existingImage='';const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);const day=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));function node(tag,txt){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}async function loadPromos(){const r=await sb.from('nexora_promotions').select('id,title,kind,description,image,position,category,subcategory,active,price_cents,old_price_cents,stock,option_label,parent_id').eq('active',true).order('position').order('id');if(r.error){el('adsCount').textContent='Falha ao atualizar';el('storeNotice').hidden=false;el('storeNotice').dataset.catalogError='1';el('storeNotice').textContent='Não foi possível atualizar o catálogo. Recarregue a página para tentar novamente.';return}if(el('storeNotice').dataset.catalogError){el('storeNotice').hidden=true;delete el('storeNotice').dataset.catalogError}window.setNexoraSlides?.(r.data.filter(x=>x.kind==='banner').map(x=>[x.category,x.title,x.description,x.image]));setCatalog(r.data,null);window.renderNexoraAds();loadSellerRating();
+  if(event==='SIGNED_OUT'){++accountCheck;leaveAdmin();clearAdminOrders();el('adminBadge').hidden=true;switchBasketOwner(null);checkoutUser=null;closeProfile();el('profileAvatar').hidden=true;el('profileAvatar').removeAttribute('src');closePix();closeRealCart();supportChat=false;closePurchaseChat();display(null)}});let originalStock=null;let editing=null,existingImage='';const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);const day=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));function node(tag,txt){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}async function loadPromos(){void loadPublicCampaigns();const r=await sb.from('nexora_promotions').select('id,title,kind,description,image,position,category,subcategory,active,price_cents,old_price_cents,stock,option_label,parent_id').eq('active',true).order('position').order('id');if(r.error){el('adsCount').textContent='Falha ao atualizar';el('storeNotice').hidden=false;el('storeNotice').dataset.catalogError='1';el('storeNotice').textContent='Não foi possível atualizar o catálogo. Recarregue a página para tentar novamente.';return}if(el('storeNotice').dataset.catalogError){el('storeNotice').hidden=true;delete el('storeNotice').dataset.catalogError}window.setNexoraSlides?.(r.data.filter(x=>x.kind==='banner').map(x=>[x.category,x.title,x.description,x.image]));setCatalog(r.data,null);window.renderNexoraAds();loadSellerRating();
 const currentCatalog=publishedAds;
 void sb.rpc('nexora_purchase_counts').then(counts=>{
  if(currentCatalog!==publishedAds||!counts.data)return;
@@ -647,7 +650,46 @@ function setCatalog(data,counts){
  }
 }
 function salesText(n){return n==null?'':' · '+n+(n===1?' vendido':' vendidos')}
-let sellerRatingText='Avaliações ainda não disponíveis';async function loadSellerRating(){const v=await sb.from('nexora_reviews').select('rating').eq('direction','seller');if(v.error)return;const n=v.data.length;sellerRatingText=n?'★ '+(v.data.reduce((a,b)=>a+b.rating,0)/n).toFixed(1)+' · '+n+' avaliações':'Sem avaliações ainda';el('sellerScore').textContent=sellerRatingText;window.renderNexoraAds()}let realBasket=[];try{realBasket=JSON.parse(sessionStorage.getItem('nexoraBasket')||'[]');if(!Array.isArray(realBasket))realBasket=[]}catch{}function saveBasket(){sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));el('count').textContent=realBasket.length}
+let sellerRatingText='Avaliações ainda não disponíveis';async function loadSellerRating(){const v=await sb.from('nexora_reviews').select('rating').eq('direction','seller');if(v.error)return;const n=v.data.length;sellerRatingText=n?'★ '+(v.data.reduce((a,b)=>a+b.rating,0)/n).toFixed(1)+' · '+n+' avaliações':'Sem avaliações ainda';el('sellerScore').textContent=sellerRatingText;window.renderNexoraAds()}let realBasket=[];try{realBasket=JSON.parse(sessionStorage.getItem('nexoraBasket')||'[]');if(!Array.isArray(realBasket))realBasket=[]}catch{}
+let basketOwner=sessionStorage.getItem('nexoraBasketOwner')||null;
+const savedBasketKey=owner=>'nexoraSavedBasket:'+owner;
+const basketIds=value=>Array.isArray(value)?[...new Set(value.filter(id=>typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id)))].slice(0,20):[];
+function readSavedBasket(owner){
+  if(!owner)return null;
+  try{const r=JSON.parse(localStorage.getItem(savedBasketKey(owner))||'null');
+    if(r?.expiresAt>Date.now())return r;
+    localStorage.removeItem(savedBasketKey(owner));return null
+  }catch{return null}
+}
+function saveRememberedBasket(owner,ids){
+  if(!owner||!readSavedBasket(owner))return;
+  try{localStorage.setItem(savedBasketKey(owner),JSON.stringify({ids:basketIds(ids),expiresAt:Date.now()+7*86400000}))}catch{}
+}
+function switchBasketOwner(owner){
+  owner=owner||null;
+  if(basketOwner!==owner){
+    saveRememberedBasket(basketOwner,realBasket);
+    const guest=basketOwner?[]:basketIds(realBasket);
+    realBasket=basketIds([...guest,...(readSavedBasket(owner)?.ids||[])]);
+    basketOwner=owner;
+  }else if(owner&&!realBasket.length){realBasket=basketIds(readSavedBasket(owner)?.ids||[])}
+  if(owner)sessionStorage.setItem('nexoraBasketOwner',owner);else sessionStorage.removeItem('nexoraBasketOwner');
+  saveBasket()
+}
+function saveBasket(){
+  sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));el('count').textContent=realBasket.length;
+  saveRememberedBasket(basketOwner,realBasket);
+  el('rememberCart').checked=!!readSavedBasket(basketOwner);
+  el('rememberCartLabel').hidden=!basketOwner
+}
+el('rememberCart').onchange=()=>{
+  if(!basketOwner){el('rememberCart').checked=false;return}
+  try{
+    if(el('rememberCart').checked)localStorage.setItem(savedBasketKey(basketOwner),JSON.stringify({ids:basketIds(realBasket),expiresAt:Date.now()+7*86400000}));
+    else localStorage.removeItem(savedBasketKey(basketOwner))
+  }catch{el('rememberCart').checked=false;el('cartNotice').textContent='Não foi possível salvar o carrinho neste navegador.'}
+};
+
 function restoreBasket(){const order=pendingPix();if(order)realBasket=[...new Set([...realBasket,...order.ids])];saveBasket()}
 // Navegação compartilhada da conta e da compra
 const journey=document.querySelector('.journey'),inboxPanel=journey.querySelector('.inbox');
@@ -783,7 +825,7 @@ function setupInbox(x){
   el('reviewForm').hidden=true;el('reviewForm').reset();
 }
 
-function openRealCart(){if(location.hash!=='#carrinho')history.pushState(null,'','#carrinho');restoreBasket();const pending=pendingPix();const d=el('realCart'),list=el('realCartItems');list.replaceChildren();let total=0,unavailable=false;for(const id of realBasket){const listed=catalog.find(a=>a.id===id&&a.price_cents);const snapshot=pending?.items?.find(a=>a.id===id);const x=snapshot?{...listed,...snapshot}:listed||{title:'Anúncio indisponível',price_cents:0,category:''};const usable=!!snapshot||listed?.stock>0||pending?.ids.includes(id);if(usable)total+=x.price_cents;else unavailable=true;const row=node('div');row.className='cartItem';const locked=pending?.ids.includes(id);const remove=node('button',locked?'Pix pendente':'Remover');remove.disabled=!!locked;remove.onclick=()=>{realBasket=realBasket.filter(a=>a!==id);sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));openRealCart()};const img=node('img');if(x.image)img.src=x.image;else img.hidden=true;img.alt='';const detail=node('div');detail.append(node('strong',x.title),node('p',x.category),node('strong',usable?money(x.price_cents):'Indisponível'));row.append(img,detail,remove);list.append(row)}displayCart(d,list,pending);el('realTotal').textContent=money(total);el('realSubtotal').textContent=money(total);
+function openRealCart(){if(location.hash!=='#carrinho')history.pushState(null,'','#carrinho');restoreBasket();const pending=pendingPix();const d=el('realCart'),list=el('realCartItems');list.replaceChildren();let total=0,unavailable=false;for(const id of realBasket){const listed=catalog.find(a=>a.id===id&&a.price_cents);const snapshot=pending?.items?.find(a=>a.id===id);const x=snapshot?{...listed,...snapshot}:listed||{title:'Anúncio indisponível',price_cents:0,category:''};const usable=!!snapshot||listed?.stock>0||pending?.ids.includes(id);if(usable)total+=x.price_cents;else unavailable=true;const row=node('div');row.className='cartItem';const locked=pending?.ids.includes(id);const remove=node('button',locked?'Pix pendente':'Remover');remove.disabled=!!locked;remove.onclick=()=>{realBasket=realBasket.filter(a=>a!==id);saveBasket();openRealCart()};const img=node('img');if(x.image)img.src=x.image;else img.hidden=true;img.alt='';const detail=node('div');detail.append(node('strong',x.title),node('p',x.category),node('strong',usable?money(x.price_cents):'Indisponível'));row.append(img,detail,remove);list.append(row)}displayCart(d,list,pending);el('realTotal').textContent=money(total);el('realSubtotal').textContent=money(total);
 el('cartDiscountLine').hidden=true;
 if(pending){
  const subtotal=Array.isArray(pending.items)?pending.items.reduce((sum,item)=>sum+Number(item.price_cents||0),0):0;
@@ -870,7 +912,7 @@ function renderPix(p){
     if(sessionStorage.getItem(activePix.key)===activePix.id)sessionStorage.removeItem(activePix.key);
     if(approved){
       realBasket=realBasket.filter(id=>!activePix.ids.includes(id));
-      sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));
+      saveBasket();
       el('count').textContent=realBasket.length;
     }
   }else tickPix();
@@ -1183,7 +1225,7 @@ el('messageForm').onsubmit=async e=>{
   }finally{button.disabled=false}
 };
 function closePurchaseChat(){++inboxVersion;clearAccountRoute('#chat');const wasSupport=supportChat;supportChat=false;selectedChat=null;el('deliverOrder').hidden=true;el('reviewForm').hidden=true;el('messageForm').hidden=true;el('chatRefresh').hidden=true;el('chatMessages').replaceChildren();el('purchaseChatPage').hidden=true;document.body.classList.remove('chatPage');el('chatBack').textContent='Voltar à loja';if(wasSupport&&loggedIn&&!el('adminBadge').hidden){deskRoot.hidden=false;reloadDesk()}}
-el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.find(x=>x.id===id);if(item?.stock>0){if(!realBasket.includes(id))realBasket.push(id);sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));openRealCart()}}window.renderNexoraAds=()=>{
+el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.find(x=>x.id===id);if(item?.stock>0){if(!realBasket.includes(id))realBasket.push(id);saveBasket();openRealCart()}}window.renderNexoraAds=()=>{
   const grid=el('promoAds'),q=el('search').value.trim().toLocaleLowerCase('pt-BR'),sort=el('nxSort').value;
   nxDrawTopics(publishedAds);nxDrawHints(publishedAds);
   const rows=visibleOffers(publishedAds).filter(x=>
@@ -1382,7 +1424,7 @@ el('promoForm').addEventListener('input',()=>{el('nxAdPreview').hidden=true});
 function resetPromo(){el('nxAdPreview').hidden=true;el('promoChoiceRows').replaceChildren();editPhotos();editing=null;originalStock=null;existingImage='';el('promoForm').reset();el('promoEditorTitle').textContent=adminTab==='ads'?'Novo produto':'Novo banner';el('promoSave').textContent='Salvar e publicar';el('promoPreview').hidden=true;el('promoPreview').removeAttribute('src');el('promoKind').value=adminTab==='ads'?'ad':'banner';setPromoInventory(adminTab==='ads',false);nxPromoTopics()}
 // Nexora Digital • Administração
 const deskRoot=el('adminPanel');
-const deskTitles={post:'Pós-venda',overview:'Visão geral',sales:'Pedidos',ads:'Produtos',clients:'Clientes',support:'Suporte',finance:'Financeiro',coupons:'Cupons',banner:'Vitrine',team:'Equipe'};
+const deskTitles={marketing:'Marketing',post:'Pós-venda',overview:'Visão geral',sales:'Pedidos',ads:'Produtos',clients:'Clientes',support:'Suporte',finance:'Financeiro',coupons:'Cupons',banner:'Vitrine',team:'Equipe'};
 const newLabels={ads:'Novo produto',banner:'Novo banner',coupons:'Novo cupom',overview:'Novo produto'};
 let adminTab='overview', recentTab='sales', inbox='purchase', deskSession=0, orderPage=0, clientPage=0;
 let deskOrders=[], deskProducts=[], deskTickets=[], deskSales=[], deskCatalog=[], deskCoupons=[];
@@ -1426,7 +1468,7 @@ function leaveAdmin(){
   if(supportChat){supportChat=false;closePurchaseChat()}
   for(const id of ['revToday','salesNow','monthQty','revMonth','productCount','stockNote','periodTotal','periodQty','revNet','revFees','revCount','monthGross'])putText(id,'—');
   el('revChart').replaceChildren();putText('revLive','');putText('nxAdminOwnerStatus','');
-  deskOrders=[];deskProducts=[];deskTickets=[];deskSales=[];deskCatalog=[];deskCoupons=[];deskStats={};postRefunds=[];postAudit=[];postStocks=[];postOrders=[];el('postRefundFilter').value='';for(const id of ['postRefundRows','postStockRows','postTopRows','postAuditRows'])el(id).replaceChildren();for(const id of ['postPending','postLow','postConfirmed'])putText(id,'—');
+  deskOrders=[];deskProducts=[];deskTickets=[];deskSales=[];deskCatalog=[];deskCoupons=[];deskStats={};el('marketingRows').replaceChildren();for(const id of ['campaignActive','campaignPaid','campaignDiscount'])putText(id,'—');postRefunds=[];postAudit=[];postStocks=[];postOrders=[];el('postRefundFilter').value='';for(const id of ['postRefundRows','postStockRows','postTopRows','postAuditRows'])el(id).replaceChildren();for(const id of ['postPending','postLow','postConfirmed'])putText(id,'—');
   for(const id of ['latestRows','orderRows','clientRows','promoList','couponList','supportOrders','nxAdminAccountsList','deskDialogContent','notices','exportStatus'])el(id).replaceChildren();
   for(const id of ['orderSearch','orderStatus','clientSearch','promoFilter','promoSearch','couponSearch','supportSearch','nxAdminNewEmail'])el(id).value='';
   el('nxAdminOwnerForm').hidden=true;inbox='purchase';recentTab='sales';deskRoot.hidden=true;
@@ -1479,7 +1521,7 @@ function reloadDesk(){
     case 'overview': refreshRevenue();readOrders(true);readInventory();readTickets();break;
     case 'finance': refreshRevenue();break;case 'post':void loadPostSale();break;
     case 'clients':case 'sales':readOrders(false);break;
-    case 'coupons':void loadCoupons();break;
+    case 'coupons':void loadCoupons();break;case 'marketing':void loadMarketing();break;
     case 'banner':case 'ads':void adminLoad();break;
     case 'team':void showTeam();break;
     case 'support':switchInbox(inbox);break;
@@ -2075,6 +2117,72 @@ function syncCouponValue(){
   el('couponValueLabel').querySelector('span').textContent=percent?'Desconto (%)':'Desconto (R$)';
   value.min=percent?'1':'0.01';value.max=percent?'99':'100000';value.step=percent?'1':'0.01';
 }
+
+let publicCampaignRows=[], campaignFetchVersion=0;
+function campaignTime(end){
+  const seconds=Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000));
+  const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,minutes=Math.floor(seconds/60)%60;
+  return (days?days+'d ':'')+[hours,minutes,seconds%60].map(v=>String(v).padStart(2,'0')).join(':')
+}
+function updateCampaignCountdowns(){
+  let visible=0;
+  for(const card of el('flashCampaigns').querySelectorAll('[data-ends]')){
+    const active=Date.parse(card.dataset.ends)>Date.now();card.hidden=!active;
+    if(active){visible++;card.querySelector('time').textContent=campaignTime(card.dataset.ends)}
+  }
+  el('flashCampaigns').hidden=!visible;
+}
+async function loadPublicCampaigns(){
+  const ticket=++campaignFetchVersion;
+  try{
+    const r=await sb.from('nexora_public_campaigns').select('code,mode,value,expires_at,first_purchase_only').order('expires_at').limit(3);
+    if(ticket!==campaignFetchVersion)return;
+    if(r.error)throw r.error;
+    publicCampaignRows=r.data||[];const target=el('flashCampaignList');target.replaceChildren();
+    for(const row of publicCampaignRows){
+      const card=node('article');card.className='flashCampaign';card.dataset.ends=row.expires_at;
+      const info=node('div'),time=node('time');time.dateTime=row.expires_at;
+      info.append(node('strong',(row.mode==='percent'?row.value+'%':money(row.value))+' de desconto'),node('p',row.first_purchase_only?'Exclusivo para primeira compra':'Cupom por tempo limitado'),node('small','Código: '+row.code));
+      const actions=node('div');actions.className='flashActions';const button=node('button','Usar cupom');button.type='button';
+      button.onclick=()=>{
+        if(Date.parse(row.expires_at)<=Date.now()){void loadPublicCampaigns();return}
+        el('buyerCoupon').value=row.code;
+        el('flashStatus').textContent='Cupom '+row.code+' selecionado. O desconto será confirmado ao gerar o Pix.';
+        if(realBasket.length)openRealCart();else el('adsTitle').scrollIntoView({behavior:'smooth',block:'start'});
+      };
+      actions.append(time,button);card.append(info,actions);target.append(card);
+    }
+    updateCampaignCountdowns()
+  }catch{if(ticket===campaignFetchVersion)el('flashCampaigns').hidden=true}
+}
+setInterval(()=>{if(!document.hidden)updateCampaignCountdowns()},1000);
+setInterval(()=>{if(!document.hidden)void loadPublicCampaigns()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void loadPublicCampaigns()});
+function marketingDate(value){if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function campaignStatus(row){
+  if(!row.active)return 'Pausado';
+  if(row.expires_at&&Date.parse(row.expires_at)<=Date.now())return 'Vencido';
+  if(row.starts_at&&Date.parse(row.starts_at)>Date.now())return 'Agendado';
+  if(row.max_uses!=null&&row.used_count>=row.max_uses)return 'Limite atingido';
+  return 'Ativo';
+}
+async function loadMarketing(){
+  const target=el('marketingRows');target.replaceChildren(blank('Consultando campanhas…'));
+  return deskRead('marketing',valid=>Promise.all([
+    batches(()=>sb.from('nexora_coupons').select('code,mode,value,starts_at,expires_at,first_purchase_only,show_in_store,max_uses,used_count,active').order('code'),valid),
+    batches(()=>sb.from('nexora_orders').select('id,coupon_code,status,discount_cents,amount_cents').not('coupon_code','is',null).in('status',['paid','delivered']).order('id'),valid)
+  ]),([coupons,orders])=>{
+    const totals=new Map();
+    for(const o of orders){const t=totals.get(o.coupon_code)||{count:0,sales:0,discount:0};t.count++;t.sales+=Number(o.amount_cents)||0;t.discount+=Number(o.discount_cents)||0;totals.set(o.coupon_code,t)}
+    putText('campaignActive',coupons.filter(c=>campaignStatus(c)==='Ativo').length);putText('campaignPaid',orders.length);
+    putText('campaignDiscount',money(orders.reduce((sum,o)=>sum+(Number(o.discount_cents)||0),0)));
+    createTable(target,['Cupom','Situação','Início','Fim','Compras pagas','Descontos','Valor pago'],coupons.map(c=>{
+      const t=totals.get(c.code)||{count:0,sales:0,discount:0};
+      return [c.code+(c.first_purchase_only?' · 1ª compra':''),campaignStatus(c),c.starts_at?prettyDate(c.starts_at,true):'Imediato',c.expires_at?prettyDate(c.expires_at,true):'Sem vencimento',t.count,money(t.discount),money(t.sales)]
+    }),'Nenhuma campanha criada.');
+  },()=>{for(const id of ['campaignActive','campaignPaid','campaignDiscount'])putText(id,'—');reportIssue(target,'campanhas',loadMarketing)})
+}
+
 function resetCouponForm(){
   editingCoupon=null;el('couponEditor').reset();el('couponCode').readOnly=false;
   el('couponEditorTitle').textContent='Novo cupom';el('couponReset').hidden=true;syncCouponValue();
@@ -2083,7 +2191,7 @@ function editCoupon(row){
   editingCoupon=row.code;el('couponCode').value=row.code;el('couponCode').readOnly=true;
   el('couponMode').value=row.mode;syncCouponValue();
   el('couponValue').value=row.mode==='percent'?row.value:row.value/100;
-  el('couponMaxUses').value=row.max_uses??'';
+  el('couponMaxUses').value=row.max_uses??'';el('couponStarts').value=marketingDate(row.starts_at);el('couponFirst').checked=!!row.first_purchase_only;el('couponPublic').checked=!!row.show_in_store;
   const date=row.expires_at?new Date(row.expires_at):null;
   el('couponExpires').value=date?new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
   el('couponEditorTitle').textContent='Editar '+row.code;el('couponReset').hidden=false;el('couponValue').focus();
@@ -2091,7 +2199,7 @@ function editCoupon(row){
 
 async function loadCoupons(){
   const list=el('couponList');list.replaceChildren(blank('Consultando cupons…'));
-  await deskRead('coupons',()=>bounded(sb.from('nexora_coupons').select('code,mode,value,expires_at,max_uses,used_count,active').order('code')),
+  await deskRead('coupons',()=>bounded(sb.from('nexora_coupons').select('code,mode,value,expires_at,max_uses,used_count,active,starts_at,first_purchase_only,show_in_store').order('code')),
     rows=>{deskCoupons=rows;renderCoupons()},()=>reportIssue(list,'cupons',loadCoupons))
 }
 function renderCoupons(){
@@ -2100,16 +2208,16 @@ function renderCoupons(){
     const item=ui('article','sheet coupon5');
     const discount=row.mode==='percent'?row.value+'%':money(row.value);
     const expired=row.expires_at&&Date.parse(row.expires_at)<=Date.now(),limit=row.max_uses!=null&&row.used_count>=row.max_uses;
-    const status=!row.active?'Pausado':expired?'Vencido':limit?'Limite atingido':'Ativo';
+    const status=campaignStatus(row);
     const header=ui('div','line5');header.append(node('h3',row.code),ui('span','pill '+(status==='Ativo'?'good':''),status));
-    item.append(header,node('strong',discount+' de desconto'),node('small',row.used_count+(row.max_uses==null?'':' de '+row.max_uses)+' usos, incluindo Pix pendentes'),node('small',row.expires_at?'Válido até '+prettyDate(row.expires_at,true):'Sem data de vencimento'));
+    item.append(header,node('strong',discount+' de desconto'),node('small',row.used_count+(row.max_uses==null?'':' de '+row.max_uses)+' usos, incluindo Pix pendentes'),node('small',row.expires_at?'Válido até '+prettyDate(row.expires_at,true):'Sem data de vencimento'));if(row.starts_at)item.append(node('small','Início: '+prettyDate(row.starts_at,true)));if(row.first_purchase_only)item.append(node('small','Somente primeira compra'));if(row.show_in_store)item.append(node('small','Oferta relâmpago publicada na loja'));
     const actions=ui('div','itemActions');
     const edit=action('Editar',()=>{putText('couponEditorStatus','');el('couponDialog').showModal();editCoupon(row)});
     const toggle=action(row.active?'Pausar':'Ativar',async()=>{
       toggle.disabled=true;
       const r=await sb.from('nexora_coupons').update({active:!row.active}).eq('code',row.code).select('code').maybeSingle();
       if(!r.data||r.error){alertDesk('Não foi possível alterar o cupom.');toggle.disabled=false;return}
-      await loadCoupons()
+      await loadCoupons();void loadPublicCampaigns()
     });
     actions.append(edit,toggle);item.append(actions);list.append(item)
   }
@@ -2126,12 +2234,15 @@ el('couponEditor').onsubmit=async e=>{
   const code=el('couponCode').value.trim().toUpperCase(), mode=el('couponMode').value, raw=Number(el('couponValue').value);
   const value=mode==='percent'?raw:Math.round(raw*100);
   const uses=el('couponMaxUses').value, expiry=el('couponExpires').value;
-  const data={mode,value,max_uses:uses?Number(uses):null,expires_at:expiry?new Date(expiry).toISOString():null};
+  const starts=el('couponStarts').value,first=el('couponFirst').checked,visible=el('couponPublic').checked;
+  if(visible&&!expiry){notice.textContent='Informe o vencimento para exibir uma oferta relâmpago.';return}
+  if(starts&&expiry&&Date.parse(starts)>=Date.parse(expiry)){notice.textContent='O início precisa ser anterior ao vencimento.';return}
+  const data={mode,value,max_uses:uses?Number(uses):null,expires_at:expiry?new Date(expiry).toISOString():null,starts_at:starts?new Date(starts).toISOString():null,first_purchase_only:first,show_in_store:visible};
   button.disabled=true;
   try{
     const r=await (editingCoupon?sb.from('nexora_coupons').update(data).eq('code',editingCoupon):sb.from('nexora_coupons').insert({code,...data})).select('code').maybeSingle();
     if(r.error||!r.data){notice.textContent=r.error?.code==='23505'?'Esse código já existe.':'Não foi possível salvar o cupom.';return}
-    resetCouponForm();el('couponDialog').close();alertDesk('Cupom salvo.');el('couponSearch').value='';await loadCoupons();
+    resetCouponForm();el('couponDialog').close();alertDesk('Cupom salvo.');el('couponSearch').value='';await loadCoupons();void loadPublicCampaigns();
   }finally{button.disabled=false}
 };
 let unreadIds=new Set(),alertEpoch=0,alertOwner=null,alertLimit=30,readingMessages=false;
@@ -3534,5 +3645,5 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 </style>
 <style>.digitalConfig{width:min(520px,92vw);background:#191a29;color:#f6f7ff;border:1px solid #3d4053;padding:24px;border-radius:20px;box-shadow:0 24px 100px #0009}.digitalConfig::backdrop{background:#080916bb;backdrop-filter:blur(5px)}.digitalConfig h2{margin:0 0 12px}.digitalConfig p{color:#c0c3d2;line-height:1.5}.digitalConfig select,.digitalConfig input{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #52566e;background:#11121d;color:#fff;border-radius:9px}.digitalControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.digitalConfig button,.digitalDownloads button{padding:10px 13px;border-radius:9px;border:1px solid #466b67;background:#153e37;color:#b4ffeb;font-weight:600;cursor:pointer}.digitalDownloads{padding:14px;margin:8px 14px;border:1px solid #3c736b;border-radius:12px;background:#18302c;display:flex;flex-wrap:wrap;gap:8px}.digitalDownloads[hidden]{display:none}.digitalDownloads h3{flex-basis:100%;margin:0 0 4px}</style><style>
 .postDesk{display:grid;gap:16px}.postDesk[hidden]{display:none}.postKpis,.postColumns{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}.postColumns{grid-template-columns:repeat(2,minmax(0,1fr))}.postKpis .sheet{display:grid;gap:12px;min-height:106px}.postKpis strong{font-size:30px;line-height:1}.postKpis span{color:inherit;font-size:14px;opacity:.8}.postDesk h2{font-size:18px}.postDesk .sheet{min-width:0;overflow:auto}.postOrderCard{margin:10px 14px;padding:14px;border:1px solid #4e566c;border-radius:12px;display:grid;gap:10px;background:rgba(120,120,170,.07)}.postOrderCard[hidden],.postRefundForm[hidden]{display:none}.postOrderCard h3,.postOrderCard p{margin:0}.postSteps{display:flex;gap:6px;flex-wrap:wrap}.postSteps span{padding:6px 10px;border:1px solid #60726f;border-radius:20px;font-size:12px}.postSteps .done{color:#6de9c7}.postSteps .waiting{opacity:.75}.postRefundForm,.postWarrantyEditor,.postReviewForm{display:grid;gap:12px}.postRefundForm textarea,.postReviewForm textarea{min-height:100px;width:100%;resize:vertical;border:1px solid #5f6478;border-radius:10px;padding:12px;background:#151724;color:white;font:inherit}.postWarrantyEditor select,.postWarrantyEditor input{width:100%}.postOrderCard>button,.postRefundForm button{justify-self:start;max-width:100%;font-size:13px}.postOrderCard small{opacity:.82}.postDesk .line5{flex-wrap:wrap}.postDesk .line5 select{max-width:100%}@media(max-width:800px){.postKpis,.postColumns{grid-template-columns:1fr}.postKpis .sheet{min-height:0}} 
-</style><link rel="stylesheet" href="/vitrine.css">
+</style><style>.flashCampaigns{margin:20px 0;padding:20px;border:1px solid #605580;border-radius:18px;background:linear-gradient(100deg,rgba(105,75,180,.18),rgba(30,135,112,.13))}.flashCampaigns[hidden]{display:none}.flashCampaigns h2{font-size:21px;margin:0 0 12px}.flashCampaigns #flashCampaignList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.flashCampaign{border:1px solid #65607d;border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:12px;justify-content:space-between}.flashCampaign[hidden]{display:none}.flashCampaign strong{font-size:22px}.flashCampaign p{margin:5px 0;font-size:13px}.flashActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.flashActions time{font-variant-numeric:tabular-nums;font-weight:700;color:inherit}.flashActions button{background:#59dcb4;color:#10221b;padding:9px 13px;border-radius:10px}.flashCampaigns #flashStatus:empty{display:none}.flashCampaigns #flashStatus{font-size:13px;margin-bottom:0}.campaignCheck{display:flex!important;gap:9px;align-items:center;font-size:13px;line-height:1.45;margin-top:12px}.campaignCheck[hidden]{display:none!important}.campaignCheck input{width:auto!important;flex:none;accent-color:#6de1ba}.marketingDesk .line5{flex-wrap:wrap}@media(max-width:500px){.flashCampaigns{padding:12px}}</style><link rel="stylesheet" href="/vitrine.css">
 </html>
