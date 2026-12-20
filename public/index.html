@@ -440,26 +440,48 @@ window.setNexoraSlides=slides=>{
     </div>
   </section>
   <section id="productPage" class="journeyBody" hidden aria-labelledby="productTitle">
+    <nav class="productTrail" aria-label="Caminho do produto">
+      <button id="productHome" type="button">Início</button>
+      <span aria-hidden="true">›</span>
+      <button id="productCategory" type="button"></button>
+    </nav>
     <div class="adDetail">
-      <div class="gallery"><img id="productImage" alt=""><div id="photoStrip" hidden></div></div>
-      <section class="shelf purchasePanel">
-        <div class="jxHead"><span id="productCategory"></span><div class="productActions"><button id="productFavorite" type="button" aria-pressed="false">Favoritar</button><button id="productShare" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16H3V3h13v1"/></svg> Copiar link</button></div></div>
-        <p id="productActionStatus" role="status"></p>
+      <div class="listingHeading">
         <h1 id="productTitle"></h1>
-        <div class="seller"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 5 3h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v8h14v-8M10 21v-5h4v5"/></svg> Nexora Digital</div>
+        <div class="productActions"><button id="productFavorite" type="button" aria-pressed="false">Favoritar</button><button id="productShare" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16H3V3h13v1"/></svg> Copiar link</button></div>
+        <p id="productActionStatus" role="status"></p>
+      </div>
+      <section class="gallery shelf">
+        <h2>Galeria</h2>
+        <img id="productImage" alt="">
+        <div id="photoStrip" hidden></div>
+      </section>
+      <aside class="listingSide">
+        <section class="shelf purchasePanel">
+          <h2>Resumo da compra</h2>
         <h3 id="choiceLabel">Selecione uma opção</h3><div id="productOptions"></div>
         <div class="buyLine"><strong id="productPrice"></strong><small>via Pix</small></div>
         <p id="productStock"></p>
         <button id="productBuy" class="accentBtn">Adicionar ao carrinho</button>
         <div class="delivery"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> <p>Entrega pelo chat de compra após a confirmação do pagamento.</p></div>
+        </section>
+        <section class="shelf sellerCard">
+          <h2>Vendedor</h2>
+          <div class="seller"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 5 3h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v8h14v-8M10 21v-5h4v5"/></svg> Nexora Digital</div>
+          <p id="sellerScore"></p>
+        </section>
+      </aside>
+      <section class="shelf detailsBlock">
+        <h2>Descrição</h2>
+        <p id="productDescription"></p>
+        <button type="button" id="expandDescription" aria-controls="productDescription" aria-expanded="false" hidden>Ver mais</button>
       </section>
-      <section class="shelf detailsBlock"><h2>Descrição</h2><p id="productDescription"></p></section>
+      <div class="adFeedback">
+        <section class="shelf"><h2><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3 6.8 7 .9-5.2 4.9L18 22l-6-3.6L6 22l1.2-7.4L2 9.7l7-.9Z"/></svg> Avaliações do vendedor</h2><div id="productReviews">Carregando avaliações…</div></section>
+        <section class="shelf" id="productQuestions"><h2>Perguntas e respostas</h2><p>Tire suas dúvidas com o vendedor antes de comprar.</p><form id="questionForm"><textarea id="questionText" aria-label="Pergunta ao vendedor" required maxlength="1000" placeholder="Escreva sua pergunta sem incluir dados pessoais."></textarea><button class="accentBtn">Enviar pergunta</button></form><p id="questionStatus" role="status"></p><div id="questionList"></div></section>
+      </div>
     </div>
     <section class="jxRail" id="relatedRail" hidden><h2>Produtos relacionados</h2><div></div></section>
-    <div class="adFeedback">
-      <section class="shelf" id="productQuestions"><h2>Perguntas e respostas</h2><p>Tire suas dúvidas com o vendedor antes de comprar.</p><form id="questionForm"><textarea id="questionText" aria-label="Pergunta ao vendedor" required maxlength="1000" placeholder="Escreva sua pergunta sem incluir dados pessoais."></textarea><button class="accentBtn">Enviar pergunta</button></form><p id="questionStatus" role="status"></p><div id="questionList"></div></section>
-      <section class="shelf"><h2><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3 6.8 7 .9-5.2 4.9L18 22l-6-3.6L6 22l1.2-7.4L2 9.7l7-.9Z"/></svg> Avaliações do vendedor</h2><div id="productReviews">Carregando avaliações…</div></section>
-    </div>
   </section>
   <template id="empty-cart"><svg class="zeroArt" aria-hidden="true" viewBox="0 0 220 156"><defs><linearGradient id="cart-front" x1="0" y1="0" x2=".62" y2="1"><stop stop-color="#d2beff"/><stop offset=".55" stop-color="#9068ff"/><stop offset="1" stop-color="#5731d0"/></linearGradient><linearGradient id="cart-light" x1="0" y1="0" x2=".62" y2="1"><stop stop-color="#f9f4ff"/><stop offset=".55" stop-color="#e0d6ff"/><stop offset="1" stop-color="#bca5ff"/></linearGradient><linearGradient id="cart-gold" x1="0" y1="0" x2=".62" y2="1"><stop stop-color="#fff5a7"/><stop offset=".55" stop-color="#ffcf4e"/><stop offset="1" stop-color="#f59a29"/></linearGradient></defs>
  <ellipse cx="110" cy="136" rx="69" ry="9" fill="#9871ff" opacity=".12"/><ellipse cx="110" cy="136" rx="42" ry="5" fill="#9169e5" opacity=".17"/>
@@ -568,7 +590,7 @@ function setCatalog(data,counts){
  }
 }
 function salesText(n){return n==null?'':' · '+n+(n===1?' vendido':' vendidos')}
-let sellerRatingText='Avaliações ainda não disponíveis';async function loadSellerRating(){const v=await sb.from('nexora_reviews').select('rating').eq('direction','seller');if(v.error)return;const n=v.data.length;sellerRatingText=n?'★ '+(v.data.reduce((a,b)=>a+b.rating,0)/n).toFixed(1)+' · '+n+' avaliações':'Sem avaliações ainda';window.renderNexoraAds()}let realBasket=[];try{realBasket=JSON.parse(sessionStorage.getItem('nexoraBasket')||'[]');if(!Array.isArray(realBasket))realBasket=[]}catch{}function saveBasket(){sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));el('count').textContent=realBasket.length}
+let sellerRatingText='Avaliações ainda não disponíveis';async function loadSellerRating(){const v=await sb.from('nexora_reviews').select('rating').eq('direction','seller');if(v.error)return;const n=v.data.length;sellerRatingText=n?'★ '+(v.data.reduce((a,b)=>a+b.rating,0)/n).toFixed(1)+' · '+n+' avaliações':'Sem avaliações ainda';el('sellerScore').textContent=sellerRatingText;window.renderNexoraAds()}let realBasket=[];try{realBasket=JSON.parse(sessionStorage.getItem('nexoraBasket')||'[]');if(!Array.isArray(realBasket))realBasket=[]}catch{}function saveBasket(){sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));el('count').textContent=realBasket.length}
 function restoreBasket(){const order=pendingPix();if(order)realBasket=[...new Set([...realBasket,...order.ids])];saveBasket()}
 // Navegação compartilhada da conta e da compra
 const journey=document.querySelector('.journey'),inboxPanel=journey.querySelector('.inbox');
@@ -1084,7 +1106,38 @@ async function publicReviews(){const r=await sb.from('nexora_reviews').select('r
  }
  select(x.choices.find(o=>o.id===x.preferred)||x.available[0]||x.choices[0]);
 }
-function openProduct(x){const route='#anuncio/'+x.id;if(location.hash!==route)history.pushState(null,'',route);questionProduct=x.id;el('productActionStatus').textContent='';void syncFavorite(x.id);el('questionText').value='';el('questionStatus').textContent='';loadQuestions(x.id);publicReviews();el('productImage').src=x.image;el('productImage').alt=x.title;el('productTitle').textContent=x.title;el('productCategory').textContent=x.category;el('productDescription').textContent=(x.description||'').replace(/\*\*/g,'');renderChoices(x);void showGallery(x);related(x);el('productPage').hidden=false;document.body.classList.add('productPage');window.scrollTo(0,0)}el('productBack').onclick=()=>closeProduct();function setPromoInventory(isAd,isEditing){el('galleryEditor').hidden=!isAd;
+const description=el('productDescription');
+const expandDescription=el('expandDescription');
+function setDescriptionExpanded(expanded){
+  description.classList.toggle('collapsed',!expanded);
+  expandDescription.setAttribute('aria-expanded',String(expanded));
+  expandDescription.textContent=expanded?'Ver menos':'Ver mais';
+}
+expandDescription.onclick=()=>{
+  setDescriptionExpanded(description.classList.contains('collapsed'));
+  if(description.classList.contains('collapsed'))description.scrollIntoView({block:'start'});
+};
+function updateDescriptionButton(){
+  if(description.clientHeight&&description.classList.contains('collapsed')){
+    expandDescription.hidden=description.scrollHeight<=description.clientHeight+1;
+  }
+}
+new ResizeObserver(updateDescriptionButton).observe(description);
+el('productHome').onclick=()=>{
+  closeProduct();
+  el('nxHome').click();
+};
+function openProduct(x){
+  setDescriptionExpanded(false);
+  expandDescription.hidden=true;
+  requestAnimationFrame(updateDescriptionButton);
+  el('sellerScore').textContent=sellerRatingText;
+  el('productCategory').onclick=()=>{
+    closeProduct();
+    const filter=Array.from(el('nxFilters').children).find(button=>button.dataset.filter===x.category);
+    (filter||el('nxHome')).click();
+  };
+  const route='#anuncio/'+x.id;if(location.hash!==route)history.pushState(null,'',route);questionProduct=x.id;el('productActionStatus').textContent='';void syncFavorite(x.id);el('questionText').value='';el('questionStatus').textContent='';loadQuestions(x.id);publicReviews();el('productImage').src=x.image;el('productImage').alt=x.title;el('productTitle').textContent=x.title;el('productCategory').textContent=x.category==='Sem categoria'?'Outros':x.category;el('productDescription').textContent=(x.description||'').replace(/\*\*/g,'');renderChoices(x);void showGallery(x);related(x);el('productPage').hidden=false;document.body.classList.add('productPage');window.scrollTo(0,0)}el('productBack').onclick=()=>closeProduct();function setPromoInventory(isAd,isEditing){el('galleryEditor').hidden=!isAd;
   el('baseLabel').hidden=!isAd;el('promoInventory').hidden=!isAd;el('promoStockHelp').hidden=!isAd;
   el('promoStockHelp').textContent=isEditing?'Use 0 para marcar o anúncio como esgotado.':'Anúncios novos precisam ter pelo menos 1 unidade.';
   el('promoStock').required=isAd;el('promoPrice').required=isAd;el('promoStock').min=isEditing?'0':'1';
