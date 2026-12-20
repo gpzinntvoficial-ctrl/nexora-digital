@@ -65,7 +65,7 @@
     <section id="adsSection" aria-labelledby="adsTitle">
      <div class="shopTools">
        <div class="nameRow"><h2 id="adsTitle" tabindex="-1">Todos os produtos</h2><span id="adsCount" role="status">Buscando…</span></div>
-       <div class="shopSort"><details id="priceDrop"><summary id="priceLabel">Preço</summary><form id="priceForm"><strong>Faixa de preço</strong><label>Mínimo (R$)<input type="number" id="priceMin" min="0" step=".01" inputmode="decimal" placeholder="0,00"></label><label>Máximo (R$)<input type="number" id="priceMax" min="0" step=".01" inputmode="decimal" placeholder="Sem limite"></label><small role="status" id="priceError"></small><button id="priceOff" type="button">Limpar</button><button type="submit">Aplicar</button></form></details><label class="sortField"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4"/></svg><select id="nxSort" aria-label="Ordenar produtos"><option value="">Destaques</option><option value="low">Menor preço</option><option value="high">Maior preço</option><option value="sold">Mais vendidos</option></select><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
+       <div class="shopSort"><label class="sortField"><select id="nxAvailability" aria-label="Disponibilidade"><option value="">Disponibilidade</option><option value="ready">Em estoque</option><option value="empty">Esgotados</option></select></label><details id="priceDrop"><summary id="priceLabel">Preço</summary><form id="priceForm"><strong>Faixa de preço</strong><label>Mínimo (R$)<input type="number" id="priceMin" min="0" step=".01" inputmode="decimal" placeholder="0,00"></label><label>Máximo (R$)<input type="number" id="priceMax" min="0" step=".01" inputmode="decimal" placeholder="Sem limite"></label><small role="status" id="priceError"></small><button id="priceOff" type="button">Limpar</button><button type="submit">Aplicar</button></form></details><label class="sortField"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4"/></svg><select id="nxSort" aria-label="Ordenar produtos"><option value="">Destaques</option><option value="low">Menor preço</option><option value="high">Maior preço</option><option value="sold">Mais vendidos</option></select><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label></div>
      </div>
      <button type="button" id="priceReset" hidden></button>
      <div id="promoAds"></div>
@@ -256,7 +256,10 @@ function nxNormalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\
 function nxHas(s,term){return (' '+nxNormalize(s)+' ').includes(' '+nxNormalize(term)+' ')}
 function nxTopicsFor(x){return (nxGroups[x.category]||[]).filter(g=>g.slice(1).some(t=>nxHas(x.title+' '+(x.description||''),t))).map(g=>g[0])}
 function nxSearchText(x){return [x.title,x.description,x.category,...x.choices.map(v=>v.label),...nxTopicsFor(x)].join(' ')}
-function nxMatch(x,q){const hay=nxNormalize(nxSearchText(x));return nxNormalize(q).split(' ').every(t=>hay.includes(t))}
+function nxDistance(a,b){let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}return row[b.length]}
+function nxMatch(x,q){const hay=nxNormalize(nxSearchText(x)),words=hay.split(' ');return nxNormalize(q).split(' ').every(t=>hay.includes(t)||(t.length>=4&&words.some(w=>Math.abs(w.length-t.length)<=1&&nxDistance(t,w)<=1)))}
+function nxRecent(){try{const v=JSON.parse(localStorage.getItem('nexora:recentSearch')||'[]');return Array.isArray(v)?v.filter(s=>typeof s==='string').slice(0,6):[]}catch{return []}}
+function nxRemember(q){q=q.trim().slice(0,120);if(!q)return;try{localStorage.setItem('nexora:recentSearch',JSON.stringify([q,...nxRecent().filter(s=>nxNormalize(s)!==nxNormalize(q))].slice(0,6)))}catch{}}
 function nxDrawTopics(products){
  const panel=$('nxTopics'),list=$('nxTopicButtons');list.replaceChildren();panel.hidden=!nxGroups[category];if(panel.hidden)return;
  const groups=nxGroups[category].map(g=>g[0]);groups.push('Outros');
@@ -268,7 +271,7 @@ function nxDrawTopics(products){
 }
 function nxDrawHints(products){
  const box=$('nxSearchHints'),q=$('search').value.trim();box.replaceChildren();
- const suggestions=q?[...new Set(products.filter(x=>nxMatch(x,q)).map(x=>x.title))].slice(0,5):['Free Fire','GTA','Roblox','Netflix'];
+ const recent=nxRecent();const suggestions=q?[...new Set(products.filter(x=>nxMatch(x,q)).map(x=>x.title))].slice(0,5):recent.length?recent:['Free Fire','GTA','Roblox','Netflix'];if(!q&&recent.length){const clear=document.createElement('button');clear.type='button';clear.textContent='Limpar histórico';clear.onclick=()=>{try{localStorage.removeItem('nexora:recentSearch')}catch{}render()};box.append(clear)}
  for(const name of suggestions){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>{category='Todos';nxTopic='';$('search').value=name;$('catalogSearch').requestSubmit()};box.append(b)}
 }
 function render(){
@@ -315,15 +318,16 @@ for(const tile of $('nxFilters').children){
 $('search').oninput=render;
 $('catalogSearch').onsubmit=event=>{
   event.preventDefault();
+  nxRemember($('search').value);
   render();
   $('adsTitle').focus({preventScroll:true});
   $('adsSection').scrollIntoView({block:'start',behavior:allowMotion.matches?'smooth':'instant'});
 };
-$('nxSort').onchange=render;
+$('nxSort').onchange=$('nxAvailability').onchange=render;
 function browse(key){
   category=key;nxTopic='';$('search').value='';closeNav();render();window.scrollTo(0,0)
 }
-$('nxHome').onclick=()=>{window.resetMarketFilters?.();$('nxSort').value='';browse('Todos')};
+$('nxHome').onclick=()=>{window.resetMarketFilters?.();$('nxSort').value='';$('nxAvailability').value='';browse('Todos')};
 document.querySelectorAll('#store [data-filter]').forEach(button=>{
   button.onclick=()=>{
     if(button.dataset.filter==='Todos')$('nxHome').click();
@@ -1008,16 +1012,17 @@ el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.f
   const rows=visibleOffers(publishedAds).filter(x=>
     (category==='Todos'||x.category===category)&&
     (!nxTopic||(nxTopic==='Outros'?!nxTopicsFor(x).length:nxTopicsFor(x).includes(nxTopic)))&&
-    (!q||nxMatch(x,q))
+    (!q||nxMatch(x,q))&&
+    (!el('nxAvailability').value||(el('nxAvailability').value==='ready'?x.available.length>0:x.available.length===0))
   );
   const hot=rows.filter(x=>x.sales>0&&x.available.length).sort((a,b)=>b.sales-a.sales).slice(0,4);
-  renderRail('bestRail',rows.length>1&&category==='Todos'&&!q&&!floorPrice&&ceilPrice===Infinity&&!sort?hot:[]);
+  renderRail('bestRail',rows.length>1&&category==='Todos'&&!q&&!floorPrice&&ceilPrice===Infinity&&!sort&&!el('nxAvailability').value?hot:[]);
   if(sort)rows.sort((a,b)=>sort==='sold'?b.sales-a.sales:sort==='low'?a.minimum-b.minimum:b.minimum-a.minimum);
   el('adsTitle').textContent=q?'Resultados para “'+el('search').value.trim()+'”':nxTopic?category+' / '+nxTopic:category==='Todos'?'Todos os produtos':category==='Sem categoria'?'Outros':category;
   el('adsCount').textContent=rows.length+(rows.length===1?' anúncio':' anúncios');
   el('adsCount').setAttribute('aria-label',rows.length+(rows.length===1?' produto':' produtos'));
   el('shopBlank').hidden=rows.length>0;
-  el('nxClear').hidden=rows.length>0||(!q&&category==='Todos'&&!floorPrice&&ceilPrice===Infinity);
+  el('nxClear').hidden=rows.length>0||(!q&&category==='Todos'&&!floorPrice&&ceilPrice===Infinity&&!el('nxAvailability').value);
   el('adsEmpty').textContent=floorPrice||ceilPrice!==Infinity?'Nenhum produto nesta faixa de preço.':q?'Nenhum produto encontrado.':'Ainda não há produtos nesta categoria.';
   const fragment=document.createDocumentFragment();
   for(const x of rows){
