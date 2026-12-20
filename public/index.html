@@ -1434,3 +1434,57 @@ body .adRail button{background:#151d29;color:#fff;display:flex;align-items:cente
 }
 @media(max-width:480px){#store #bell{width:36px;height:36px}.adRail>div{grid-template-columns:1fr}}
 </style>
+
+<style id="nx-v444">
+:root{--nx44-accent:#6af3cb}
+#nxHelpLaunch{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;gap:9px;align-items:center;border:1px solid #8df8d7;background:#102d2a;color:#d8fff1;padding:14px 19px;border-radius:999px;box-shadow:0 10px 38px #0009;font-weight:800;cursor:pointer}
+#nxHelpLaunch:hover{background:#1a4941;transform:translateY(-2px)}
+#nxHelpDialog{border:1px solid #3b5362;border-radius:20px;background:#101923;color:#f0f8ff;width:min(94vw,680px);max-height:88vh;padding:0;box-shadow:0 28px 90px #000b}
+#nxHelpDialog::backdrop{background:#03070bc9;backdrop-filter:blur(5px)}
+.nxHelpTop{display:flex;align-items:center;justify-content:space-between;padding:20px 23px;border-bottom:1px solid #304251}
+.nxHelpTop h2{margin:0;font-size:23px}.nxHelpTop button{border:0;background:#283747;color:white;border-radius:9px;padding:9px 13px}
+.nxHelpContent{padding:20px 23px;display:grid;gap:15px;max-height:70vh;overflow:auto}
+.nxHelpContent label{display:grid;gap:7px;font-size:13px;color:#d2e1ed}
+.nxHelpContent input,.nxHelpContent textarea{width:100%;box-sizing:border-box;background:#0b131d;border:1px solid #455669;border-radius:11px;padding:13px;color:#fff;font:inherit}
+.nxHelpContent textarea{min-height:95px;resize:vertical}
+.nxHelpContent button,#nxHelpAdminReload{border:1px solid #418e79;background:#175344;color:#f5fffc;border-radius:10px;padding:11px 14px;cursor:pointer}
+.nxHelpContent button:disabled{opacity:.5;cursor:wait}
+#nxHelpTickets,#nxHelpThread,#nxHelpAdminList{display:grid;gap:9px}
+.nxHelpTicket{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+.nxHelpMessage{background:#1d2a38;padding:11px 14px;border-radius:12px;overflow-wrap:anywhere}
+.nxHelpMessage.mine{background:#1b443c}.nxHelpMessage small{display:block;color:#a6b9c9;margin-bottom:6px}
+.nxHelpNote{color:#b9c9d7;font-size:13px}
+#nxHelpAdmin{padding:18px;margin:22px 0;background:#172433;border:1px solid #35495d;border-radius:15px}
+#nxHelpAdmin h3{margin-top:0}
+@media(max-width:600px){#nxHelpLaunch{bottom:12px;right:12px;padding:12px 15px}#nxHelpDialog{width:98vw}.nxHelpContent{padding:14px}}
+</style>
+<button id="nxHelpLaunch" type="button" aria-haspopup="dialog">✦ Central de Ajuda</button>
+<dialog id="nxHelpDialog" aria-labelledby="nxHelpHeading">
+ <div class="nxHelpTop"><h2 id="nxHelpHeading">Central de Ajuda</h2><button id="nxHelpClose" type="button" aria-label="Fechar">✕</button></div>
+ <div class="nxHelpContent">
+ <p class="nxHelpNote">Fale com nossa equipe mesmo sem ter feito uma compra. É necessário entrar na sua conta para enviar mensagens.</p>
+ <form id="nxHelpNew"><label>Assunto<input id="nxHelpSubject" minlength="5" maxlength="120" required placeholder="Ex.: Dúvida sobre um produto"></label><label>Como podemos ajudar?<textarea id="nxHelpFirst" minlength="1" maxlength="4000" required placeholder="Descreva sua dúvida..."></textarea></label><button type="submit">Abrir atendimento</button></form>
+ <h3>Minhas conversas</h3><div id="nxHelpTickets"></div>
+ <section id="nxHelpConversation" hidden><h3 id="nxHelpConversationTitle">Conversa</h3><div id="nxHelpThread" aria-live="polite"></div><form id="nxHelpReply"><label>Responder<textarea id="nxHelpReplyText" maxlength="4000" required></textarea></label><button type="submit">Enviar mensagem</button></form></section>
+ <p id="nxHelpStatus" role="status" class="nxHelpNote"></p>
+ </div>
+</dialog>
+<script>
+(()=>{'use strict';
+const byId=id=>document.getElementById(id), dlg=byId('nxHelpDialog'),status=byId('nxHelpStatus');let ticket=null,adminTicket=null;
+const say=v=>{status.textContent=v};
+const button=(label,handler)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className='nxHelpTicket';b.addEventListener('click',handler);return b};
+const current=async()=>{const r=await sb.auth.getUser();return r.data?.user||null};
+const isAdmin=async()=>{const u=await current();if(!u)return false;const r=await sb.from('nexora_admin_accounts').select('user_id').eq('user_id',u.id).maybeSingle();return !r.error&&!!r.data};
+const msg=(parent,m,u)=>{const d=document.createElement('div');d.className='nxHelpMessage'+(m.sender_id===u?.id?' mine':'');const t=document.createElement('small');t.textContent=(m.sender_id===u?.id?'Você':'Equipe / cliente')+' · '+new Date(m.created_at).toLocaleString('pt-BR');const p=document.createElement('div');p.textContent=m.body;d.append(t,p);parent.append(d)};
+async function loadThread(id,admin=false){const u=await current();const r=await sb.from('nexora_help_messages').select('id,sender_id,body,created_at').eq('ticket_id',id).order('created_at');if(r.error)throw r.error;const target=admin?byId('nxHelpAdminThread'):byId('nxHelpThread');target.replaceChildren();r.data.forEach(m=>msg(target,m,u));target.scrollTop=target.scrollHeight}
+async function loadMine(){const u=await current();const target=byId('nxHelpTickets');target.replaceChildren();if(!u){target.textContent='Entre na sua conta para ver seus atendimentos.';return}const r=await sb.from('nexora_help_tickets').select('id,subject,status,created_at').eq('user_id',u.id).order('created_at',{ascending:false}).limit(30);if(r.error)throw r.error;if(!r.data.length)target.textContent='Você ainda não abriu atendimentos.';for(const t of r.data)target.append(button(t.subject+' · '+(t.status==='open'?'Aberto':t.status==='closed'?'Encerrado':'Respondido'),async()=>{ticket=t;byId('nxHelpConversation').hidden=false;byId('nxHelpConversationTitle').textContent=t.subject;byId('nxHelpReply').hidden=t.status==='closed';await loadThread(t.id)}))}
+byId('nxHelpLaunch').addEventListener('click',async()=>{dlg.showModal();say('');try{await loadMine()}catch(e){say('Não foi possível carregar os atendimentos: '+e.message)}});
+byId('nxHelpClose').addEventListener('click',()=>dlg.close());
+byId('nxHelpNew').addEventListener('submit',async e=>{e.preventDefault();const u=await current();if(!u){say('Entre na sua conta antes de abrir um atendimento.');return}const f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;try{const subject=byId('nxHelpSubject').value.trim(),body=byId('nxHelpFirst').value.trim();if(subject.length<5||!body)throw Error('Informe o assunto e a mensagem.');const r=await sb.from('nexora_help_tickets').insert({user_id:u.id,subject}).select('id').single();if(r.error)throw r.error;const m=await sb.from('nexora_help_messages').insert({ticket_id:r.data.id,sender_id:u.id,body});if(m.error)throw m.error;f.reset();say('Atendimento aberto. Nossa equipe poderá responder por aqui.');await loadMine()}catch(err){say('Falha ao abrir atendimento: '+err.message)}finally{b.disabled=false}});
+byId('nxHelpReply').addEventListener('submit',async e=>{e.preventDefault();if(!ticket)return;const u=await current(),f=e.currentTarget,b=f.querySelector('button');if(!u||b.disabled)return;b.disabled=true;try{const body=byId('nxHelpReplyText').value.trim();if(!body)return;const r=await sb.from('nexora_help_messages').insert({ticket_id:ticket.id,sender_id:u.id,body});if(r.error)throw r.error;f.reset();await loadThread(ticket.id)}catch(err){say(err.message)}finally{b.disabled=false}});
+const support=byId('adminSupport');if(support){const area=document.createElement('section');area.id='nxHelpAdmin';area.innerHTML='<h3>Central de Ajuda · conversas gerais</h3><p class="nxHelpNote">Mensagens de clientes sem vínculo com compras.</p><button id="nxHelpAdminReload" type="button">Atualizar conversas</button><div id="nxHelpAdminList"></div><section id="nxHelpAdminConversation" hidden><h4 id="nxHelpAdminTitle"></h4><div id="nxHelpAdminThread"></div><form id="nxHelpAdminReply"><textarea id="nxHelpAdminText" maxlength="4000" required placeholder="Responder ao cliente"></textarea><button type="submit">Enviar resposta</button></form></section><p id="nxHelpAdminStatus" role="status"></p>';support.prepend(area);
+const adminStatus=byId('nxHelpAdminStatus');async function loadAdmin(){if(!await isAdmin()){adminStatus.textContent='Acesso administrativo necessário.';return}const r=await sb.from('nexora_help_tickets').select('id,subject,status,created_at').order('created_at',{ascending:false}).limit(60);if(r.error){adminStatus.textContent=r.error.message;return}const list=byId('nxHelpAdminList');list.replaceChildren();if(!r.data.length)list.textContent='Nenhum atendimento geral aberto.';for(const t of r.data)list.append(button(t.subject+' · '+t.status+' · '+new Date(t.created_at).toLocaleDateString('pt-BR'),async()=>{adminTicket=t;byId('nxHelpAdminConversation').hidden=false;byId('nxHelpAdminTitle').textContent=t.subject;byId('nxHelpAdminReply').hidden=t.status==='closed';await loadThread(t.id,true)}))}
+byId('nxHelpAdminReload').addEventListener('click',loadAdmin);byId('nxHelpAdminReply').addEventListener('submit',async e=>{e.preventDefault();if(!adminTicket||!await isAdmin())return;const u=await current(),f=e.currentTarget,b=f.querySelector('button');if(b.disabled)return;b.disabled=true;try{const body=byId('nxHelpAdminText').value.trim();if(!body)return;const r=await sb.from('nexora_help_messages').insert({ticket_id:adminTicket.id,sender_id:u.id,body});if(r.error)throw r.error;f.reset();await loadThread(adminTicket.id,true);adminStatus.textContent='Resposta enviada.'}catch(err){adminStatus.textContent=err.message}finally{b.disabled=false}});document.querySelector('[data-admin-tab="support"]')?.addEventListener('click',()=>void loadAdmin())}
+})();
+</script>
