@@ -718,17 +718,20 @@ el('exportSales').onclick=async()=>{
   button.disabled=true;notice.textContent='Preparando relatório…';
   try{
     const lines=['Referência;Data da confirmação (UTC);Valor bruto (BRL);Taxa Mercado Pago (BRL);Líquido informado (BRL)'];
+    let gross=0,fees=0,net=0,missingFees=0,missingNet=0,count=0;
     for(let offset=0;;offset+=500){
       const r=await sb.from('nexora_sales').select('payment_ref,paid_at,amount_cents,fee_cents,net_cents').order('paid_at',{ascending:false}).order('id').range(offset,offset+499);
       if(r.error)throw r.error;
       if(checkoutUser!==userId||el('adminBadge').hidden)return;
+      for(const sale of r.data){count++;gross+=Number(sale.amount_cents||0);if(sale.fee_cents==null)missingFees++;else fees+=Number(sale.fee_cents);if(sale.net_cents==null)missingNet++;else net+=Number(sale.net_cents);}
       for(const sale of r.data)lines.push([String(sale.payment_ref).replace(/[^a-zA-Z0-9-]/g,'').replace(/^-/,'ref-'),new Date(sale.paid_at).toISOString(),...['amount_cents','fee_cents','net_cents'].map(key=>sale[key]==null?'':(Number(sale[key])/100).toFixed(2).replace('.',','))].join(';'));
       if(r.data.length<500)break;
     }
     if(lines.length===1){notice.textContent='Nenhuma venda confirmada para exportar.';return}
     const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
     const link=node('a');link.href=url;link.download='nexora-vendas-confirmadas.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    notice.textContent='Relatório gerado.';
+    const brl=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v/100);
+    notice.textContent=`${count} vendas. Bruto: ${brl(gross)}. Taxas: ${missingFees?'incompletas':brl(fees)}. Líquido após taxas: ${missingNet?'incompleto':brl(net)}. Não inclui custos operacionais.`;
   }catch{notice.textContent='Não foi possível gerar o relatório.'}finally{button.disabled=false}
 };
 
