@@ -39,9 +39,29 @@ async function reconcilePayments(env){
   const list=await database(env,'nexora_orders?select=id,amount_cents,payment_ref,status&status=eq.pending&payment_ref=not.is.null&order=pix_checked_at.asc.nullsfirst,created_at.asc,id.asc&limit=12');
   if(!list.ok)throw Error('load pending payments failed');
   const checkedAt=new Date().toISOString();
-  const outcomes=await Promise.allSettled((await list.json()).map(async order=>{
+  const orphanCutoff=new Date(Date.now()-40*60000).toISOString();
+  const orphanList=await database(env,'nexora_orders?select=id,amount_cents,payment_ref,status&status=eq.pending&payment_ref=is.null&inventory_managed=eq.true&created_at=lt.'+encodeURIComponent(orphanCutoff)+'&order=pix_checked_at.asc.nullsfirst,created_at.asc,id.asc&limit=3');
+  const orphans=orphanList.ok?await orphanList.json():[];
+  const outcomes=await Promise.allSettled([...await list.json(),...orphans].map(async order=>{
     const mark=await database(env,'nexora_orders?id=eq.'+order.id+'&status=eq.pending',{method:'PATCH',body:JSON.stringify({pix_checked_at:checkedAt})});
     if(!mark.ok)throw Error('mark payment checked failed');
+    if(!order.payment_ref){
+      const search=await fetch(PAYMENTS+'/search?limit=10&external_reference='+encodeURIComponent(order.id),{
+        headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN},signal:AbortSignal.timeout(10000)
+      });
+      if(!search.ok)throw Error('orphan payment search unavailable');
+      const data=await search.json();
+      if(!Array.isArray(data.results)||!Number.isInteger(data.paging?.total))throw Error('unexpected payment search response');
+      const candidates=data.results.filter(p=>matchesPayment(order,p));
+      const payment=candidates.find(p=>p.status==='approved')||candidates.find(p=>!terminalPayment(p))||candidates[0];
+      if(payment){await persistPayment(env,order,payment);return}
+      if(data.paging.total!==0)throw Error('payment search mismatch');
+      const expired=await database(env,'nexora_orders?id=eq.'+order.id+'&status=eq.pending&payment_ref=is.null',{
+        method:'PATCH',body:JSON.stringify({status:'cancelled'})
+      });
+      if(!expired.ok)throw Error('orphan expiration failed');
+      return;
+    }
     if(!/^\d+$/.test(order.payment_ref))throw Error('invalid payment reference');
     const response=await readProviderPayment(env,order.payment_ref);
     if(!response.ok)throw Error('provider status unavailable');
@@ -98,7 +118,13 @@ if(!order){
   })});
   if(q.ok)order=(await q.json())[0];
   else if(q.status===409)order=await findPending();
-  else throw Error('order create failed');
+  else{
+    const details=await q.json().catch(()=>null);
+    if(details?.message==='nexora_stock_unavailable')return Response.json({
+      error:'Um produto do carrinho ficou sem estoque. Volte ao carrinho e atualize os itens.'
+    },{status:409});
+    throw Error('order create failed');
+  }
   if(!order)return Response.json({error:'Este pedido já foi iniciado. Tente novamente para consultar o Pix.'},{status:409});
 }
 if(order.status!=='pending'){
@@ -106,11 +132,14 @@ if(order.status!=='pending'){
   return Response.json({orderId:order.id,status,amountCents:order.amount_cents},{headers:{'Cache-Control':'no-store'}});
 }
 if(b.action&&!order.payment_ref)return Response.json({error:'Pix ainda não registrado. Volte à identificação para retomar a solicitação.'},{status:409});
+if(order.inventory_managed&&!order.payment_ref&&Date.now()-Date.parse(order.created_at)>30*60000){
+  return Response.json({error:'A reserva está sendo encerrada. Aguarde a atualização e tente novamente.'},{status:409});
+}
 const paymentUrl='https://api.mercadopago.com/v1/payments'+(order.payment_ref?'/'+encodeURIComponent(order.payment_ref):'');
 const mpHeaders={Authorization:'Bearer '+env.MP_ACCESS_TOKEN,'Content-Type':'application/json','X-Idempotency-Key':order.id};
 const readPayment=()=>fetch(paymentUrl,{headers:mpHeaders});
 let mp=order.payment_ref?await readPayment():await fetch(paymentUrl,{
-  method:'POST',headers:mpHeaders,
+  method:'POST',headers:mpHeaders,signal:AbortSignal.timeout(15000),
   body:JSON.stringify({transaction_amount:order.amount_cents/100,description:'Nexora Digital',payment_method_id:'pix',external_reference:order.id,payer:{email:user.email,identification:{type:'CPF',number:cpf}}})
 });
 if(!mp.ok)return Response.json({error:'Mercado Pago não aceitou a solicitação'},{status:502});
