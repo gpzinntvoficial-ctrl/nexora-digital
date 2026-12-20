@@ -5,5 +5,10 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
-  "main": "src/worker.js"
+  "main": "src/worker.js",
+  "triggers": {
+    "crons": [
+      "*/2 * * * *"
+    ]
+  }
 }
