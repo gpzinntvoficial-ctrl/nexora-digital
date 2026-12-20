@@ -1016,7 +1016,7 @@ const chatTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','appli
 
 async function configureDigitalDelivery(product,variants){
   const dialog=node('dialog');dialog.className='digitalConfig';
-  const header=node('h2','Entrega automática');const description=node('p','Envie somente arquivos próprios ou autorizados, em PDF ou ZIP (até 5 MB). A entrega começa nas próximas compras confirmadas.');
+  const header=node('h2','Entrega automática');const description=node('p','Envie somente conteúdo próprio ou autorizado para distribuição, em PDF ou ZIP (até 5 MB). Não envie senhas, logins ou credenciais de terceiros. A entrega começa nas próximas compras confirmadas.');
   const picker=node('select');picker.setAttribute('aria-label','Produto ou opção');
   for(const p of [product,...variants]){const option=node('option',p.option_label||p.title);option.value=p.id;picker.append(option)}
   const status=node('p');status.setAttribute('role','status');
@@ -1049,30 +1049,63 @@ async function configureDigitalDelivery(product,variants){
   const controls=node('div');controls.className='digitalControls';controls.append(save,disable,close);
   dialog.append(header,description,picker,status,file,controls);document.body.append(dialog);dialog.showModal();await loadConfig();
 }
+function privateDownloadButton(f,valid){
+  const button=node('button','Baixar '+f.file_name);button.type='button';button.className='privateDownloadButton';
+  button.onclick=async()=>{
+    if(button.disabled||!valid())return;
+    button.disabled=true;button.textContent='Preparando download…';
+    try{
+      const result=await sb.storage.from('nexora-digital-private').createSignedUrl(f.object_path,60,{download:f.file_name});
+      if(!valid())return;
+      if(result.error||!result.data?.signedUrl)throw Error('download unavailable');
+      const a=node('a');a.href=result.data.signedUrl;a.download=f.file_name;a.rel='noopener';a.click();
+      button.textContent='Baixar '+f.file_name;
+    }catch{if(valid())button.textContent='Tentar novamente: '+f.file_name}
+    finally{button.disabled=false}
+  };
+  return button;
+}
+async function queryPrivateDownloads(orderId){
+  const r=await sb.from('nexora_digital_entitlements').select('product_id,object_path,file_name').eq('order_id',orderId);
+  if(r.error||!Array.isArray(r.data))throw Error('download list unavailable');
+  return r.data;
+}
 async function refreshDigitalDownloads(x){
   const box=el('digitalDownloads');box.hidden=true;box.replaceChildren();
-  if(supportChat||x.user_id!==checkoutUser||!['paid','delivered'].includes(x.status))return;
+  const valid=()=>!supportChat&&selectedChat===x&&x.user_id===checkoutUser&&!el('purchaseChatPage').hidden;
+  if(!valid()||!['paid','delivered'].includes(x.status))return;
   try{
-    const r=await sb.from('nexora_digital_entitlements').select('product_id,object_path,file_name').eq('order_id',x.id);
-    if(selectedChat!==x||x.user_id!==checkoutUser)return;
-    if(r.error)throw r.error;
-    if(!r.data.length)return;
+    const files=await queryPrivateDownloads(x.id);
+    if(!valid()||!files.length)return;
     box.append(node('h3','Seus arquivos digitais'));
-    for(const f of r.data){
-      const button=node('button','Baixar '+f.file_name);button.type='button';
-      button.onclick=async()=>{
-        button.disabled=true;
-        try{
-          const result=await sb.storage.from('nexora-digital-private').createSignedUrl(f.object_path,60,{download:f.file_name});
-          if(result.error)throw result.error;
-          const a=node('a');a.href=result.data.signedUrl;a.download=f.file_name;a.rel='noopener';a.click();
-        }catch{button.textContent='Falha ao baixar · tentar novamente'}finally{button.disabled=false}
-      };box.append(button)
-    }
+    for(const f of files)box.append(privateDownloadButton(f,valid));
     box.hidden=false;
-  }catch{if(selectedChat===x&&checkoutUser===x.user_id){box.append(node('p','Não foi possível consultar seus arquivos. Atualize o pedido.'));box.hidden=false}}
+  }catch{if(valid()){box.append(node('p','Não foi possível consultar seus arquivos. Atualize o pedido.'));box.hidden=false}}
 }
-
+function profileDownloads(order,card){
+  const section=node('section');section.className='profileDigitalFiles';section.hidden=true;
+  section.setAttribute('aria-label','Arquivos digitais da compra');
+  const button=node('button','Arquivos da compra');button.type='button';button.className='profileSecondary';button.setAttribute('aria-expanded','false');
+  const valid=()=>stillViewingProfile(order.user_id)&&card.isConnected&&!section.hidden;
+  let sequence=0;
+  button.onclick=async()=>{
+    if(!stillViewingProfile(order.user_id)||!card.isConnected)return;
+    const attempt=++sequence;
+    section.hidden=!section.hidden;button.setAttribute('aria-expanded',String(!section.hidden));
+    button.textContent=section.hidden?'Arquivos da compra':'Ocultar arquivos';
+    if(section.hidden){section.replaceChildren();return}
+    const status=node('p','Consultando arquivos…');status.setAttribute('role','status');
+    section.replaceChildren(node('h4','Downloads digitais'),status);
+    try{
+      const files=await queryPrivateDownloads(order.id);
+      if(attempt!==sequence||!valid())return;
+      if(!files.length){status.textContent='Nenhum arquivo digital disponível neste pedido. Se precisar, abra o atendimento.';return}
+      status.textContent='Disponível após a confirmação do pagamento.';
+      for(const f of files)section.append(privateDownloadButton(f,()=>valid()&&attempt===sequence));
+    }catch{if(attempt===sequence&&valid()){status.textContent='Não foi possível carregar os arquivos.';const retry=node('button','Tentar novamente');retry.type='button';retry.className='profileSecondary';retry.onclick=()=>{section.hidden=true;button.click()};section.append(retry)}}
+  };
+  return {button,section};
+}
 
 const refundStatusLabels={pending:'Aguardando análise',approved_for_processing:'Aprovado para processamento',rejected:'Não aprovado',processing:'Em processamento',refunded:'Reembolso registrado',failed:'Falha no processamento'};
 async function renderPostOrder(x){
@@ -1376,7 +1409,7 @@ async function loadProfilePurchases(userId){
   showProfileEmpty(list,'Carregando compras…');
   showProfileEmpty(reviews,'Carregando avaliações…');
   const orders=await sb.from('nexora_orders')
-    .select('id,status,amount_cents,created_at,items').eq('user_id',userId)
+    .select('id,user_id,status,amount_cents,created_at,items').eq('user_id',userId)
     .in('status',['paid','delivered']).order('created_at',{ascending:false}).order('id');
   if(!stillViewingProfile(userId))return;
   if(orders.error){
@@ -2337,11 +2370,12 @@ function profileOrderCard(order){
   const actions=node('div');actions.className='profileOrderActions';
   const chat=node('button','Abrir atendimento');chat.className='profileSecondary';
   chat.onclick=()=>{closeProfile();void openPurchaseChats(order.id)};
-  actions.append(node('strong',money(order.amount_cents)),chat);
+  const downloads=profileDownloads(order,card);
+  actions.append(node('strong',money(order.amount_cents)),chat,downloads.button);
   const first=Array.isArray(order.items)?order.items[0]:null;
   const product=first&&catalog.find(a=>a.id===first.id);
   if(product?.image){const img=node('img');img.alt='';img.loading='lazy';img.src=product.image;card.append(img)}
-  card.append(main,actions);
+  card.append(main,actions,downloads.section);
   return card;
 }
 async function loadAvatar(userId){
@@ -3945,5 +3979,5 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 </style><style>.flashCampaigns{margin:20px 0;padding:20px;border:1px solid #605580;border-radius:18px;background:linear-gradient(100deg,rgba(105,75,180,.18),rgba(30,135,112,.13))}.flashCampaigns[hidden]{display:none}.flashCampaigns h2{font-size:21px;margin:0 0 12px}.flashCampaigns #flashCampaignList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.flashCampaign{border:1px solid #65607d;border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:12px;justify-content:space-between}.flashCampaign[hidden]{display:none}.flashCampaign strong{font-size:22px}.flashCampaign p{margin:5px 0;font-size:13px}.flashActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.flashActions time{font-variant-numeric:tabular-nums;font-weight:700;color:inherit}.flashActions button{background:#59dcb4;color:#10221b;padding:9px 13px;border-radius:10px}.flashCampaigns #flashStatus:empty{display:none}.flashCampaigns #flashStatus{font-size:13px;margin-bottom:0}.campaignCheck{display:flex!important;gap:9px;align-items:center;font-size:13px;line-height:1.45;margin-top:12px}.campaignCheck[hidden]{display:none!important}.campaignCheck input{width:auto!important;flex:none;accent-color:#6de1ba}.marketingDesk .line5{flex-wrap:wrap}@media(max-width:500px){.flashCampaigns{padding:12px}}</style><style>
 #restockButton{width:100%;margin-top:8px}#restockStatus{font-size:.85rem;line-height:1.45;margin:6px 0}.choiceButton[data-soldout="true"]{opacity:.72}.choiceButton[data-soldout="true"][aria-pressed="true"]{opacity:1}
 .restockEntry{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--stroke,#ffffff22);flex-wrap:wrap}.restockEntry>div{flex:1 1 180px;display:grid;gap:5px}.restockEntry small{opacity:.8}.restockEntry button{min-height:36px}.activityNav{flex-wrap:wrap}#restockBell{padding:10px 0;border-bottom:1px solid #ffffff25}#restockBell h3{font-size:.85rem;margin:0 0 8px}#restockBellRows{max-height:40vh;overflow:auto}
-</style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><style>.opsKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.opsKpis>div{border:1px solid var(--stroke,#ffffff25);border-radius:12px;padding:14px;display:grid;gap:6px}.opsKpis strong{font-size:1.45rem;overflow-wrap:anywhere}#opsReport .line5{flex-wrap:wrap}#opsRanking,#opsStock,#opsLoyalty{overflow:auto}@media(max-width:850px){.opsKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.opsKpis{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/vitrine.css">
+</style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><style>.opsKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.opsKpis>div{border:1px solid var(--stroke,#ffffff25);border-radius:12px;padding:14px;display:grid;gap:6px}.opsKpis strong{font-size:1.45rem;overflow-wrap:anywhere}#opsReport .line5{flex-wrap:wrap}#opsRanking,#opsStock,#opsLoyalty{overflow:auto}@media(max-width:850px){.opsKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.opsKpis{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/vitrine.css"><style>.profileDigitalFiles{grid-column:1/-1;flex:1 0 100%;width:100%;min-width:0;border-top:1px solid #ffffff25;padding:14px 0 0;display:grid;gap:9px}.profileDigitalFiles[hidden]{display:none!important}.profileDigitalFiles h4,.profileDigitalFiles p{margin:0}.profileDigitalFiles p{font-size:.85rem;line-height:1.5;opacity:.86}.profileDigitalFiles .privateDownloadButton{width:fit-content;max-width:100%;overflow-wrap:anywhere;text-align:left;background:#153e37;color:#b4ffeb;border:1px solid #466b67;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}.privateDownloadButton:disabled{opacity:.6;cursor:wait}.profileOrderCard:has(.profileDigitalFiles:not([hidden])){flex-wrap:wrap}.profileOrderActions{flex-wrap:wrap}.profileOrderActions button{max-width:100%}</style>
 </html>
