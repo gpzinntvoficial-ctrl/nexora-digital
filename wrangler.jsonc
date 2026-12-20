@@ -10,5 +10,9 @@
     "crons": [
       "*/2 * * * *"
     ]
+  },
+  "keep_vars": true,
+  "vars": {
+    "BREVO_SENDER_EMAIL": "gpzinntvoficial@gmail.com"
   }
 }
