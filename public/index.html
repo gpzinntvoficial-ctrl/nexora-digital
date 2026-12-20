@@ -35,7 +35,9 @@
         <h1 id="catalogIntro">Jogos, streaming<br>e <em>serviços digitais.</em></h1>
         <label class="shopFind"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input type="search" id="search" aria-label="Buscar produtos" placeholder="Buscar no catálogo" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
       </div>
-      <img class="heroPhoto" src="/nexora-control.jpg" alt="" fetchpriority="high" width="1536" height="1024">
+      <div class="heroFrame">
+        <img class="heroPhoto" src="/nexora-control.jpg" alt="" fetchpriority="high" width="1536" height="1024">
+      </div>
     </section>
     <section id="shopCampaign" hidden aria-label="Destaques da loja">
       <img id="campaignImg" alt="">
@@ -228,6 +230,18 @@
 
 <script>
 const $=id=>document.getElementById(id);
+const allowMotion=matchMedia('(prefers-reduced-motion: no-preference)');
+const hero=document.querySelector('.catalogHero');
+hero.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||!allowMotion.matches)return;
+  const bounds=hero.getBoundingClientRect();
+  const x=(event.clientX-bounds.left)/bounds.width;
+  const y=(event.clientY-bounds.top)/bounds.height;
+  hero.style.setProperty('--spot-x',x*100+'%');
+  hero.style.setProperty('--spot-y',y*100+'%');
+  hero.style.setProperty('--shift-x',(0.5-x)*14+'px');
+  hero.style.setProperty('--shift-y',(0.5-y)*10+'px');
+});
 let category='Todos',campaigns=[],campaignIndex=0,slideTimer;
 function render(){
   document.querySelectorAll('#store [data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===category)));
@@ -294,7 +308,7 @@ function showCampaign(i){
 $('campaignAction').onclick=()=>{
   const key=campaigns[campaignIndex]?.[0];
   if(key&&[...$('nxFilters').children].some(b=>b.dataset.filter===key))browse(key);
-  $('adsSection').scrollIntoView({block:'start',behavior:'smooth'})
+  $('adsSection').scrollIntoView({block:'start',behavior:allowMotion.matches?'smooth':'instant'})
 };
 window.setNexoraSlides=slides=>{
   clearInterval(slideTimer);campaigns=slides;campaignIndex=0;
@@ -304,7 +318,7 @@ window.setNexoraSlides=slides=>{
       const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Mostrar banner '+(i+1));b.onclick=()=>showCampaign(i);pager.append(b)
     });
     slideTimer=setInterval(()=>{
-      if(!document.hidden&&!$('shopCampaign').hidden&&!$('shopCampaign').matches(':hover,:focus-within')&&$('shopCampaign').getClientRects().length)showCampaign((campaignIndex+1)%campaigns.length)
+      if(allowMotion.matches&&!document.hidden&&!$('shopCampaign').hidden&&!$('shopCampaign').matches(':hover,:focus-within')&&$('shopCampaign').getClientRects().length)showCampaign((campaignIndex+1)%campaigns.length)
     },6500)
   }
   showCampaign(0);
@@ -2011,7 +2025,14 @@ async function showGallery(x){
  images.forEach((src,i)=>{
  const btn=node('button'),thumb=node('img');btn.type='button';thumb.alt='Foto '+(i+1)+' de '+images.length;thumb.src=src;
  btn.setAttribute('aria-pressed',String(i===0));btn.append(thumb);wrap.append(btn);
- btn.onclick=()=>{el('productImage').src=src;el('productImage').alt=x.title+' · '+thumb.alt;for(const b of wrap.children)b.setAttribute('aria-pressed',String(b===btn))}
+ btn.onclick=()=>{
+   if(btn.getAttribute('aria-pressed')==='true')return;
+   const image=el('productImage');
+   image.src=src;
+   image.alt=x.title+' · '+thumb.alt;
+   for(const b of wrap.children)b.setAttribute('aria-pressed',String(b===btn));
+   if(allowMotion.matches)image.animate([{opacity:.45,scale:'.985'},{opacity:1,scale:'1'}],{duration:230,easing:'ease-out'});
+ }
  })
 }
 function renderRail(id,items){
