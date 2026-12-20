@@ -1591,7 +1591,13 @@ function renderCatalog(){
       if(variants.length)return alertDesk('Remova as opções extras ou pause o produto.');
       if(confirm('Excluir “'+x.title+'”?'))changePromo(sb.from('nexora_promotions').delete().eq('id',x.id))
     },'danger5');
-    actions.append(edit,toggle,del);a.append(img,info,actions);if(isAd)mountChoices(a,x,variants);list.append(a)
+    const duplicate=action('Duplicar',async()=>{if(!allowed()||duplicate.disabled)return;duplicate.disabled=true;try{
+      const copy={kind:x.kind,title:(x.title+' (cópia)').slice(0,100),description:x.description,category:x.category,subcategory:x.subcategory||null,image:x.image,gallery:x.gallery||[],position:x.position,active:false,price_cents:x.price_cents,stock:0,option_label:x.option_label||null};
+      const result=await sb.from('nexora_promotions').insert(copy).select('id').single();if(result.error)throw result.error;
+      if(variants.length){const extra=await sb.from('nexora_promotions').insert(variants.map(v=>({kind:'ad',title:v.title,description:v.description||'',category:x.category,image:'',position:v.position,active:false,price_cents:v.price_cents,stock:0,parent_id:result.data.id,option_label:v.option_label||null})));if(extra.error){await adminLoad();throw Error('Cópia principal salva; opções não copiadas: '+extra.error.message)}}
+      await adminLoad();await loadPromos();alertDesk('Cópia criada como rascunho, sem estoque.');
+    }catch(e){alertDesk(e.message)}finally{duplicate.disabled=false}});
+    actions.append(edit,toggle);if(isAd)actions.append(duplicate);actions.append(del);a.append(img,info,actions);if(isAd){if(units>0&&units<=5)info.append(node('small','⚠ Estoque baixo: '+units));mountChoices(a,x,variants)}list.append(a)
   }
   if(!list.children.length)list.append(blank(q||filter?'Nenhum resultado para este filtro.':isAd?'Seu catálogo está vazio.':'Nenhum banner cadastrado.'))
 }
