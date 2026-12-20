@@ -1,0 +1,96 @@
+/* Vitrine, conta e compra compartilham as cores dos dois temas. */
+#store[data-appearance],body:has(#store) :is(.journey,#auth,#alertsDialog,#nxHelpDialog) {
+  --paper:#f6f6f1; --surface:#fff; --wash:#eaece5; --text:#161a16;
+  --muted:#50584e; --stroke:#cdd1c7; --accent:#375900; --action:#385600;
+  --tint:#e4eccf; --limit:1400px; --edge:clamp(16px,4vw,64px);
+  font-family:"Segoe UI",Arial,sans-serif;
+}
+#store[data-appearance=dark],body:has(#store[data-appearance=dark]) :is(.journey,#auth,#alertsDialog,#nxHelpDialog) {
+  --paper:#111411; --surface:#1c201d; --wash:#252a25; --text:#f5f5ee;
+  --muted:#b5bcb2; --stroke:#393f38; --accent:#d3f85c; --action:#496910; --tint:#29331d;
+}
+#store {background:var(--paper);color:var(--text)}
+#store .shopHead,.journeyTop {background:#121612;border-bottom:1px solid #373d36}
+#store .shopBar {display:flex;height:66px;padding-block:0;gap:24px}
+#store .shopActions {margin-left:auto}
+#store .catalogLinks {display:flex;gap:16px;margin-left:20px}
+#store .catalogLinks button {color:#d9ded4;background:transparent;font-size:14px;padding:8px 4px}
+#store .catalogLinks button:hover {color:#d3f85c}
+#store #nxHome svg path,.journeyLogo svg path {fill:#cbea6a}
+#store #nxHome svg path+path,.journeyLogo svg path+path {fill:#80953e}
+#store #nxAccount {border-radius:6px;background:#d3f85c;color:#192012}
+#store .shopInner {padding-top:clamp(18px,2.5vw,36px)}
+#store .catalogHero {
+  display:grid;grid-template-columns:1.1fr 1fr;isolation:isolate;overflow:hidden;
+  background:#222820;color:#f9f9ee;border:1px solid var(--stroke);border-radius:12px;
+  margin-bottom:clamp(28px,3vw,48px);
+}
+#store .heroCopy {padding:clamp(24px,4.5vw,70px);align-self:center;min-width:0}
+#store .heroCopy h1 {
+  font-size:clamp(38px,4.8vw,74px);font-weight:750;letter-spacing:-.065em;
+  line-height:.99;margin:0 0 clamp(24px,2.5vw,40px);color:#fafbf1;
+}
+#store .heroCopy em {color:#d3f85c;font-style:normal}
+#store .heroPhoto {display:block;width:100%;height:100%;min-height:0;max-height:410px;object-fit:cover}
+#store .heroCopy .shopFind {
+  width:100%;max-width:460px;margin:0;display:flex;gap:10px;background:#f6f7ee;
+  color:#424a39;border:1px solid #d8ddcf;border-radius:6px;padding:0 14px;
+}
+#store .heroCopy #search {color:#171c14;height:50px;font-size:15px}
+#store .heroCopy #search::placeholder {color:#586050;opacity:1}
+#store .shopFind kbd {color:#464d40;border-color:#c8cdbd}
+#store .shopFind:focus-within {outline:3px solid #cbea6a;outline-offset:3px}
+#store .sectionTitle,#store #adsTitle,#store #bestRail h2 {
+  font-size:clamp(22px,2.2vw,32px);font-weight:700;letter-spacing:-.045em;
+  line-height:1.12;color:var(--text);margin:0;
+}
+#store .sectionTitle {margin-bottom:16px}
+#store [tabindex="-1"],#store #adsSection {scroll-margin-top:88px}
+#store #nxFilters {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#store[data-appearance] #nxFilters>button {
+  width:100%;height:80px;min-height:0;min-width:0;border-radius:7px;margin:0;
+  padding:12px;align-items:flex-start;justify-content:flex-end;background:var(--surface);
+  color:var(--text);border:1px solid var(--stroke);box-shadow:none;font-size:15px;
+}
+#store[data-appearance] #nxFilters>button::before,#store[data-appearance] #nxFilters>button::after {display:none}
+#store[data-appearance] #nxFilters>button[aria-pressed=true] {background:#d3f85c;border-color:#a4c63d;color:#1b2410}
+#store #count,#store #adsCount {background:var(--wash);color:var(--text)}
+#store #nxFilters .tileArt {top:4px;right:7px;width:48px;height:48px;filter:none}
+#store #bestRail {margin:0 0 32px}
+#store #bestRail button,#store .marketCard,#store .shopBlank {border-radius:8px;box-shadow:none}
+#store #promoAds {grid-template-columns:repeat(auto-fill,minmax(min(100%,204px),1fr));gap:14px}
+#store .marketCard {max-width:none}
+#store .marketOffer button {background:var(--wash);color:var(--text);border-radius:50%}
+#store footer {border-top:1px solid var(--stroke);color:var(--muted);background:var(--paper)}
+#store :is(#nxSort,#priceLabel,.sortField,#priceForm),#auth .authPanel,
+.journey :is(.shelf,.inbox,.chatBubble,.choiceButton,dialog),#alertsDialog,#nxHelpDialog {
+  border-radius:8px;
+}
+#auth,.journey .isEmpty .orderList,.journey #inboxState {background:var(--paper)}
+#auth .ambient,#auth .nexoraGlow {display:none}
+#auth .authPanel,.journey .shelf {box-shadow:none}
+#adminPanel {--line5:#353e35;--ink5:#f5f6ed;--soft5:#b0baae;--purple5:#d3f85c;background:#111411}
+#adminPanel #deskNav,#adminPanel .topline {background:#151a15}
+#adminPanel :is(.kpis>*,.box,#plotCard,.shopTile) {background:#1c211d;border-radius:8px;box-shadow:none}
+#adminPanel .primary {background:#d3f85c;color:#1c2410}
+#adminPanel #deskNav>button[aria-current=page] {background:#29331d;color:#d3f85c}
+@media(max-width:800px) {
+  #store .shopBar {height:58px}
+  #store .heroCopy {padding:24px}
+  #store .heroCopy h1 {font-size:clamp(30px,5.2vw,45px)}
+  #store #nxFilters {grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  #store .catalogLinks {margin-left:0;gap:8px}
+}
+@media(max-width:580px) {
+  #store .catalogLinks {display:none}
+  #store .shopBar {gap:10px}
+  #store .catalogHero {grid-template-columns:1fr}
+  #store .heroPhoto {grid-row:1;height:clamp(128px,39vw,185px);object-position:50% 52%}
+  #store .heroCopy {padding:22px 18px}
+  #store .heroCopy h1 {font-size:clamp(32px,8.6vw,45px);margin-bottom:19px}
+  #store .heroCopy #search {height:44px}
+  #store #promoAds {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #store #nxFilters {gap:6px}
+  #store[data-appearance] #nxFilters>button {height:66px;padding:9px;font-size:13px}
+  #store #nxFilters .tileArt {width:36px;height:36px}
+}
