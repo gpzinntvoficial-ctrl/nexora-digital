@@ -1626,7 +1626,7 @@ $('nxSalesRefresh')?.addEventListener('click',()=>window.loadNexoraSalesPage());
 #adminPanel .adminNav button{color:#ddd4ee!important;font-size:14px!important;font-weight:550!important;min-height:48px!important;border-radius:12px!important;padding:12px 15px!important}
 #adminPanel .adminNav button.active{background:linear-gradient(100deg,#6433a6,#35214e)!important;border-left:3px solid #c58dff!important;box-shadow:0 4px 18px #6e34c444!important;color:#fff!important}
 #adminPanel .adminBody{max-width:1550px!important;padding:30px clamp(18px,3vw,48px)!important}
-#adminPanel .adminHead{display:none!important}
+#adminPanel:has(#adminOverview:not([hidden])) .adminHead{display:none!important}
 #adminPanel .nxProWelcome{display:flex;align-items:center;gap:17px;margin-bottom:28px}
 #adminPanel .nxProWelcome h3{font-size:clamp(22px,2.5vw,32px);margin:0 0 5px;color:#fff}
 #adminPanel .nxProWelcome p{margin:0;color:#b5adc8;font-size:14px}
