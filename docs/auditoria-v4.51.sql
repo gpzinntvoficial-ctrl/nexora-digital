@@ -1,0 +1,8 @@
+-- Nexora Digital V4.51: histórico da correção aplicada ao Supabase em 2026-12-20.
+-- Projeto: vmdnzgtbrqjvgnmpnajr
+-- A migração efetiva foi executada diretamente no Supabase.
+-- Remoção: nexora_owner_manage_admin agora exclui a linha de nexora_admin_profiles
+-- para o administrador revogado, além de nexora_admin_accounts.
+-- Listagem: nexora_list_admins agora cruza nexora_admin_profiles com
+-- nexora_admin_accounts, omitindo perfis administrativos sem acesso ativo.
+-- Verificar permissões de owner e RLS antes de alterações adicionais.
