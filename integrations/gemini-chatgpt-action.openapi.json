@@ -1,0 +1,88 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Nexora Gemini Design Partner",
+    "version": "1.0.0",
+    "description": "Consulta o Gemini como parceiro de design no ChatGPT. Não altera a loja."
+  },
+  "servers": [
+    {
+      "url": "https://vmdnzgtbrqjvgnmpnajr.supabase.co"
+    }
+  ],
+  "paths": {
+    "/functions/v1/nexora-gemini-gpt-action": {
+      "post": {
+        "operationId": "consultarGeminiDesign",
+        "summary": "Consultar Gemini para revisar e propor design da Nexora Digital",
+        "security": [
+          {
+            "ActionBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "request"
+                ],
+                "properties": {
+                  "request": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 4000,
+                    "description": "Pergunta concreta de UI/UX ou frontend para o Gemini."
+                  },
+                  "project_context": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Contexto técnico e restrições do projeto, sem segredos."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resposta do Gemini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de Action inválida"
+          },
+          "503": {
+            "description": "Chave da Action ou Gemini não configurada"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ActionBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Use a chave GPT_GEMINI_ACTION_KEY salva nos secrets do Supabase. Não use a chave do Gemini."
+      }
+    }
+  }
+}
