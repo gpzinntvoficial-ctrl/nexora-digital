@@ -146,7 +146,8 @@ if(!order){
     const details=await q.json().catch(()=>null);
     const messages={
       nexora_stock_unavailable:'Um produto do carrinho ficou sem estoque. Volte ao carrinho e atualize os itens.',
-      nexora_coupon_invalid:'Cupom inválido, pausado ou vencido.',
+      nexora_coupon_invalid:'Cupom inválido, pausado, agendado ou vencido.',
+      nexora_coupon_first_purchase:'Este cupom é exclusivo para a primeira compra. Cancele outro Pix pendente antes de tentar novamente.',
       nexora_coupon_limit:'Este cupom atingiu o limite de utilizações.',
       nexora_coupon_total:'Este cupom não pode ser aplicado ao valor do carrinho.'
     };
