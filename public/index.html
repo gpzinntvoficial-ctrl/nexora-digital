@@ -981,7 +981,7 @@ async function exportNexoraSales(){
   const {data:{user},error}=await sb.auth.getUser();if(error||!user)throw Error('Sessão inválida');
   const role=await sb.from('nexora_admin_accounts').select('user_id').eq('user_id',user.id).maybeSingle();if(role.error||!role.data)throw Error('Acesso administrativo necessário');
   const rows=[];for(let offset=0;;offset+=500){const r=await sb.from('nexora_orders').select('id,status,amount_cents,created_at,paid_at').in('status',['paid','delivered']).order('created_at').order('id').range(offset,offset+499);if(r.error)throw Error(r.error.message);rows.push(...r.data);if(r.data.length<500)break;}
-  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const cell=v=>{const raw=String(v??'');const safe=/^[\s\u0000-\u001f]*[=+@\-]/.test(raw)?"'"+raw:raw;return '"'+safe.replace(/"/g,'""')+'"'};
   const csv=[['Pedido','Status','Valor BRL','Criado em','Pago em'],...rows.map(x=>[x.id,x.status,(x.amount_cents/100).toFixed(2).replace('.',','),x.created_at,x.paid_at])].map(row=>row.map(cell).join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='nexora-vendas-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);out.textContent=rows.length+' vendas exportadas.';
  }catch(err){out.textContent='Falha: '+err.message;}finally{b.disabled=false;}
