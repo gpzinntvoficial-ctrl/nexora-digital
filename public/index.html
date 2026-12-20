@@ -40,6 +40,7 @@
             <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </button>
         </form>
+        <div id="nxSearchHints" aria-label="Sugestões de pesquisa"></div>
       </div>
       <div class="heroFrame">
         <img class="heroPhoto" src="/nexora-control.jpg" alt="" fetchpriority="high" width="1536" height="1024">
@@ -59,6 +60,7 @@
 <button type="button" data-filter="Serviços" aria-label="Serviços" aria-pressed="false"><span>Serviços</span></button>
 <button type="button" data-filter="Sem categoria" aria-label="Outros" aria-pressed="false"><span>Outros</span></button>
 </nav>
+   <style>#nxTopics{margin:18px 0 24px;padding:16px;border:1px solid #8c65d455;border-radius:16px}#nxTopicButtons,#nxSearchHints{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#nxTopicButtons button,#nxSearchHints button{font:inherit;font-size:13px;padding:8px 12px;border:1px solid #8c65d466;border-radius:999px;background:transparent;color:inherit;cursor:pointer}#nxTopicButtons button[aria-pressed=true],#nxSearchHints button:hover{background:#7042c8;color:white;border-color:#7042c8}#nxSearchHints button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nxTopics[hidden]{display:none}</style><section id="nxTopics" aria-label="Subcategorias" hidden><strong>Explore por produto</strong><div id="nxTopicButtons"></div></section>
    <section class="adRail" id="bestRail" hidden><h2>Mais vendidos</h2><div></div></section>
     <section id="adsSection" aria-labelledby="adsTitle">
      <div class="shopTools">
@@ -248,7 +250,27 @@ hero.addEventListener('pointermove',event=>{
   hero.style.setProperty('--shift-x',(0.5-x)*14+'px');
   hero.style.setProperty('--shift-y',(0.5-y)*10+'px');
 });
-let category='Todos',campaigns=[],campaignIndex=0,slideTimer;
+let category='Todos',campaigns=[],campaignIndex=0,slideTimer, nxTopic='';
+const nxGroups={'Jogos':[['Free Fire','free fire','freefire','ff'],['GTA','gta','grand theft auto','fivem'],['Roblox','roblox','robux'],['Valorant','valorant'],['Minecraft','minecraft'],['Fortnite','fortnite'],['Steam','steam'],['League of Legends','league of legends','lol']], 'Streaming':[['Netflix','netflix'],['Disney+','disney'],['Prime Video','prime video','amazon prime'],['Max','hbo','max'],['Spotify','spotify'],['YouTube','youtube']], 'Inteligência artificial':[['ChatGPT','chatgpt','chat gpt'],['Gemini','gemini'],['Claude','claude']], 'Serviços':[['Design','design'],['Sites','site','website'],['Seguidores','seguidores']]};
+function nxNormalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function nxHas(s,term){return (' '+nxNormalize(s)+' ').includes(' '+nxNormalize(term)+' ')}
+function nxTopicsFor(x){return (nxGroups[x.category]||[]).filter(g=>g.slice(1).some(t=>nxHas(x.title+' '+(x.description||''),t))).map(g=>g[0])}
+function nxSearchText(x){return [x.title,x.description,x.category,...x.choices.map(v=>v.label),...nxTopicsFor(x)].join(' ')}
+function nxMatch(x,q){const hay=nxNormalize(nxSearchText(x));return nxNormalize(q).split(' ').every(t=>hay.includes(t))}
+function nxDrawTopics(products){
+ const panel=$('nxTopics'),list=$('nxTopicButtons');list.replaceChildren();panel.hidden=!nxGroups[category];if(panel.hidden)return;
+ const groups=nxGroups[category].map(g=>g[0]);groups.push('Outros');
+ for(const label of ['Todos',...groups]){
+  const key=label==='Todos'?'':label,b=document.createElement('button');b.type='button';
+  const count=products.filter(x=>x.category===category&&(!key||(key==='Outros'?!nxTopicsFor(x).length:nxTopicsFor(x).includes(key)))).length;
+  b.textContent=label+' ('+count+')';b.setAttribute('aria-pressed',String(nxTopic===key));b.onclick=()=>{nxTopic=key;render()};list.append(b)
+ }
+}
+function nxDrawHints(products){
+ const box=$('nxSearchHints'),q=$('search').value.trim();box.replaceChildren();
+ const suggestions=q?[...new Set(products.filter(x=>nxMatch(x,q)).map(x=>x.title))].slice(0,5):['Free Fire','GTA','Roblox','Netflix'];
+ for(const name of suggestions){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>{category='Todos';nxTopic='';$('search').value=name;$('catalogSearch').requestSubmit()};box.append(b)}
+}
 function render(){
   document.querySelectorAll('#store [data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===category)));
   $('shopCampaign').hidden=!campaigns.length||category!=='Todos'||!!$('search').value.trim();
@@ -299,7 +321,7 @@ $('catalogSearch').onsubmit=event=>{
 };
 $('nxSort').onchange=render;
 function browse(key){
-  category=key;$('search').value='';closeNav();render();window.scrollTo(0,0)
+  category=key;nxTopic='';$('search').value='';closeNav();render();window.scrollTo(0,0)
 }
 $('nxHome').onclick=()=>{window.resetMarketFilters?.();$('nxSort').value='';browse('Todos')};
 document.querySelectorAll('#store [data-filter]').forEach(button=>{
@@ -982,15 +1004,17 @@ el('messageForm').onsubmit=async e=>{
 function closePurchaseChat(){++inboxVersion;clearAccountRoute('#chat');const wasSupport=supportChat;supportChat=false;selectedChat=null;el('deliverOrder').hidden=true;el('reviewForm').hidden=true;el('messageForm').hidden=true;el('chatRefresh').hidden=true;el('chatMessages').replaceChildren();el('purchaseChatPage').hidden=true;document.body.classList.remove('chatPage');el('chatBack').textContent='Voltar à loja';if(wasSupport&&loggedIn&&!el('adminBadge').hidden){deskRoot.hidden=false;reloadDesk()}}
 el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.find(x=>x.id===id);if(item?.stock>0){if(!realBasket.includes(id))realBasket.push(id);sessionStorage.setItem('nexoraBasket',JSON.stringify(realBasket));openRealCart()}}window.renderNexoraAds=()=>{
   const grid=el('promoAds'),q=el('search').value.trim().toLocaleLowerCase('pt-BR'),sort=el('nxSort').value;
+  nxDrawTopics(publishedAds);nxDrawHints(publishedAds);
   const rows=visibleOffers(publishedAds).filter(x=>
     (category==='Todos'||x.category===category)&&
-    (!q||[x.title,x.description,x.category,...x.choices.map(v=>v.label)].join(' ').toLocaleLowerCase('pt-BR').includes(q))
+    (!nxTopic||(nxTopic==='Outros'?!nxTopicsFor(x).length:nxTopicsFor(x).includes(nxTopic)))&&
+    (!q||nxMatch(x,q))
   );
   const hot=rows.filter(x=>x.sales>0&&x.available.length).sort((a,b)=>b.sales-a.sales).slice(0,4);
   renderRail('bestRail',rows.length>1&&category==='Todos'&&!q&&!floorPrice&&ceilPrice===Infinity&&!sort?hot:[]);
   if(sort)rows.sort((a,b)=>sort==='sold'?b.sales-a.sales:sort==='low'?a.minimum-b.minimum:b.minimum-a.minimum);
-  el('adsTitle').textContent=q?'Resultados da busca':category==='Todos'?'Todos os produtos':category==='Sem categoria'?'Outros':category;
-  el('adsCount').textContent=String(rows.length);
+  el('adsTitle').textContent=q?'Resultados para “'+el('search').value.trim()+'”':nxTopic?category+' / '+nxTopic:category==='Todos'?'Todos os produtos':category==='Sem categoria'?'Outros':category;
+  el('adsCount').textContent=rows.length+(rows.length===1?' anúncio':' anúncios');
   el('adsCount').setAttribute('aria-label',rows.length+(rows.length===1?' produto':' produtos'));
   el('shopBlank').hidden=rows.length>0;
   el('nxClear').hidden=rows.length>0||(!q&&category==='Todos'&&!floorPrice&&ceilPrice===Infinity);
