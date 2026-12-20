@@ -428,7 +428,7 @@ window.setNexoraSlides=slides=>{
           <div><h2 id="threadTitle">Atendimento</h2><p id="chatHint" role="status"></p></div>
           <button id="chatRefresh" aria-label="Atualizar mensagens" title="Atualizar mensagens" hidden><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v6h-6m6 0a8.4 8.4 0 0 0-16-1M4 20v-6h6m-6 0a8.4 8.4 0 0 0 16 1"/></svg></button>
         </div>
-        <div id="chatMessages" aria-label="Mensagens do pedido" role="log" aria-live="polite"></div>
+        <section id="digitalDownloads" class="digitalDownloads" hidden aria-label="Arquivos da compra"></section><div id="chatMessages" aria-label="Mensagens do pedido" role="log" aria-live="polite"></div>
         <form id="messageForm" hidden>
           <label class="upload" title="Anexar arquivo"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13 16 5a4 4 0 1 1 6 6l-9 9a6 6 0 1 1-9-9l9-9M8 13a2 2 0 1 0 3 3l8-8"/></svg><input aria-label="Anexar arquivo" id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
           <input id="messageBody" maxlength="4000" placeholder="Escreva uma mensagem…" aria-label="Mensagem" autocomplete="off">
@@ -953,10 +953,70 @@ el('checkoutForm').onsubmit=async e=>{
   }catch(error){notice.textContent=error.message;if(error.message.includes('sem estoque'))await loadPromos()}
   finally{btn.disabled=false;journey.querySelector('.journeyTop').inert=false;el('backCart').disabled=false}
 };
-let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Atendimento encerrado':'Atendimento do pedido '+x.id.slice(0,8);const oldRefund=el('refundRequestDraft');if(oldRefund)oldRefund.remove();if(!supportChat&&x.status==='paid'&&x.user_id===checkoutUser){const refund=node('button','Solicitar análise de reembolso');refund.id='refundRequestDraft';refund.type='button';refund.onclick=()=>{el('messageBody').value='Solicito análise de reembolso do pedido '+x.id.slice(0,8)+'. Motivo: ';el('messageBody').focus();el('chatHint').textContent='Informe o motivo e envie a mensagem ao atendimento. Isso não realiza um estorno automático.'};el('chatHint').after(refund)}el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){const x=selectedChat;if(!x)return;const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');if(selectedChat!==x)return;const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}messageSnapshot=snapshot;void markMessages(x,r.data);const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();const u=(await sb.auth.getUser()).data.user;if(selectedChat!==x)return;
+let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Atendimento encerrado':'Atendimento do pedido '+x.id.slice(0,8);const oldRefund=el('refundRequestDraft');if(oldRefund)oldRefund.remove();if(!supportChat&&x.status==='paid'&&x.user_id===checkoutUser){const refund=node('button','Solicitar análise de reembolso');refund.id='refundRequestDraft';refund.type='button';refund.onclick=()=>{el('messageBody').value='Solicito análise de reembolso do pedido '+x.id.slice(0,8)+'. Motivo: ';el('messageBody').focus();el('chatHint').textContent='Informe o motivo e envie a mensagem ao atendimento. Isso não realiza um estorno automático.'};el('chatHint').after(refund)}el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){const x=selectedChat;if(!x)return;const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');if(selectedChat!==x)return;const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}messageSnapshot=snapshot;void markMessages(x,r.data);const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();const u=(await sb.auth.getUser()).data.user;if(selectedChat!==x)return;
 if(!r.data.length){const p=node('p',x.status==='paid'?'Ainda não há mensagens. Escreva abaixo para iniciar a conversa.':'Este pedido não tem mensagens.');p.className='quiet';list.append(p)}
-for(const m of r.data){const b=node('div');b.className='chatBubble'+(m.sender_id===u?.id?' mine':'');b.append(node('small',(m.sender_id===u?.id?'Você':m.sender_id===x.user_id?'Cliente':'Atendimento')+' · '+new Date(m.created_at).toLocaleString('pt-BR')),node('p',m.body));if(m.attachment_path)b.append(chatAttachmentButton(m));list.append(b)}if(atBottom)list.scrollTop=list.scrollHeight}el('chatRefresh').onclick=refreshMessages;
+for(const m of r.data){const b=node('div');b.className='chatBubble'+(m.sender_id===u?.id?' mine':'');b.append(node('small',(m.sender_id===u?.id?'Você':m.sender_id===x.user_id?'Cliente':'Atendimento')+' · '+new Date(m.created_at).toLocaleString('pt-BR')),node('p',m.body));if(m.attachment_path)b.append(chatAttachmentButton(m));list.append(b)}if(atBottom)list.scrollTop=list.scrollHeight}el('chatRefresh').onclick=()=>{if(selectedChat)void refreshDigitalDownloads(selectedChat);return refreshMessages()};
 const chatTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+
+async function configureDigitalDelivery(product,variants){
+  const dialog=node('dialog');dialog.className='digitalConfig';
+  const header=node('h2','Entrega automática');const description=node('p','Envie somente arquivos próprios ou autorizados, em PDF ou ZIP (até 5 MB). A entrega começa nas próximas compras confirmadas.');
+  const picker=node('select');picker.setAttribute('aria-label','Produto ou opção');
+  for(const p of [product,...variants]){const option=node('option',p.option_label||p.title);option.value=p.id;picker.append(option)}
+  const status=node('p');status.setAttribute('role','status');
+  const file=node('input');file.type='file';file.accept='.pdf,.zip';file.setAttribute('aria-label','Arquivo digital');
+  const close=action('Fechar',()=>dialog.close());
+  const save=action('Ativar entrega',async()=>{
+    const chosen=file.files[0],id=picker.value;
+    if(!chosen||chosen.size<1||chosen.size>5*1024*1024){status.textContent='Escolha um PDF ou ZIP de até 5 MB.';return}
+    const ext=chosen.name.split('.').pop().toLowerCase();
+    if(!['pdf','zip'].includes(ext)){status.textContent='Formato não permitido.';return}
+    const path=id+'/'+crypto.randomUUID()+'.'+ext;
+    const name=chosen.name.replace(/[^\p{L}\p{N} ._()-]/gu,'_').slice(0,120)||'produto.'+ext;
+    setBusy(true);status.textContent='Enviando arquivo privado…';
+    try{
+      const uploaded=await sb.storage.from('nexora-digital-private').upload(path,chosen,{upsert:false,contentType:ext==='pdf'?'application/pdf':'application/zip'});
+      if(uploaded.error)throw uploaded.error;
+      const result=await sb.from('nexora_digital_files').upsert({product_id:id,object_path:path,file_name:name},{onConflict:'product_id'});
+      if(result.error)throw result.error;
+      status.textContent='Entrega automática ativada: '+name;file.value='';
+    }catch{status.textContent='Não foi possível ativar a entrega. Tente novamente.'}finally{setBusy(false)}
+  });
+  const disable=action('Desativar',async()=>{
+    setBusy(true);
+    try{const r=await sb.from('nexora_digital_files').delete().eq('product_id',picker.value);if(r.error)throw r.error;status.textContent='Entrega manual ativada para próximas compras.'}catch{status.textContent='Falha ao desativar.'}finally{setBusy(false)}
+  });
+  function setBusy(b){for(const el of [picker,file,save,disable,close])el.disabled=b}
+  let version=0;
+  async function loadConfig(){const v=++version;status.textContent='Consultando…';file.value='';setBusy(true);try{const r=await sb.from('nexora_digital_files').select('file_name').eq('product_id',picker.value).maybeSingle();if(v!==version)return;if(r.error)throw r.error;status.textContent=r.data?'Ativa: '+r.data.file_name:'Entrega manual';}catch{status.textContent='Não foi possível consultar a configuração.'}finally{if(v===version)setBusy(false)}}
+  picker.onchange=loadConfig;dialog.addEventListener('cancel',e=>{if(close.disabled)e.preventDefault()});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  const controls=node('div');controls.className='digitalControls';controls.append(save,disable,close);
+  dialog.append(header,description,picker,status,file,controls);document.body.append(dialog);dialog.showModal();await loadConfig();
+}
+async function refreshDigitalDownloads(x){
+  const box=el('digitalDownloads');box.hidden=true;box.replaceChildren();
+  if(supportChat||x.user_id!==checkoutUser||!['paid','delivered'].includes(x.status))return;
+  try{
+    const r=await sb.from('nexora_digital_entitlements').select('product_id,object_path,file_name').eq('order_id',x.id);
+    if(selectedChat!==x||x.user_id!==checkoutUser)return;
+    if(r.error)throw r.error;
+    if(!r.data.length)return;
+    box.append(node('h3','Seus arquivos digitais'));
+    for(const f of r.data){
+      const button=node('button','Baixar '+f.file_name);button.type='button';
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{
+          const result=await sb.storage.from('nexora-digital-private').createSignedUrl(f.object_path,60,{download:f.file_name});
+          if(result.error)throw result.error;
+          const a=node('a');a.href=result.data.signedUrl;a.download=f.file_name;a.rel='noopener';a.click();
+        }catch{button.textContent='Falha ao baixar · tentar novamente'}finally{button.disabled=false}
+      };box.append(button)
+    }
+    box.hidden=false;
+  }catch{if(selectedChat===x&&checkoutUser===x.user_id){box.append(node('p','Não foi possível consultar seus arquivos. Atualize o pedido.'));box.hidden=false}}
+}
+
 function chatAttachmentButton(message){
   const button=node('button','Baixar '+message.attachment_name);button.type='button';button.className='chatDownload';
   button.onclick=async()=>{
@@ -1600,7 +1660,7 @@ function renderCatalog(){
       if(variants.length){const extra=await sb.from('nexora_promotions').insert(variants.map(v=>({kind:'ad',title:v.title,description:v.description||'',category:x.category,image:'',position:v.position,active:false,price_cents:v.price_cents,stock:0,parent_id:result.data.id,option_label:v.option_label||null})));if(extra.error){await adminLoad();throw Error('Cópia principal salva; opções não copiadas: '+extra.error.message)}}
       await adminLoad();await loadPromos();alertDesk('Cópia criada como rascunho, sem estoque.');
     }catch(e){alertDesk(e.message)}finally{duplicate.disabled=false}});
-    actions.append(edit,toggle);if(isAd)actions.append(duplicate);actions.append(del);a.append(img,info,actions);if(isAd){if(units>0&&units<=5)info.append(node('small','⚠ Estoque baixo: '+units));mountChoices(a,x,variants)}list.append(a)
+    actions.append(edit,toggle);if(isAd){actions.append(duplicate,action("Entrega automática",()=>configureDigitalDelivery(x,variants)));}actions.append(del);a.append(img,info,actions);if(isAd){if(units>0&&units<=5)info.append(node('small','⚠ Estoque baixo: '+units));mountChoices(a,x,variants)}list.append(a)
   }
   if(!list.children.length)list.append(blank(q||filter?'Nenhum resultado para este filtro.':isAd?'Seu catálogo está vazio.':'Nenhum banner cadastrado.'))
 }
@@ -3355,5 +3415,5 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 @media(prefers-reduced-motion:reduce){#adminPanel *{transition:none!important;animation:none!important}}
 
 </style>
-<link rel="stylesheet" href="/vitrine.css">
+<style>.digitalConfig{width:min(520px,92vw);background:#191a29;color:#f6f7ff;border:1px solid #3d4053;padding:24px;border-radius:20px;box-shadow:0 24px 100px #0009}.digitalConfig::backdrop{background:#080916bb;backdrop-filter:blur(5px)}.digitalConfig h2{margin:0 0 12px}.digitalConfig p{color:#c0c3d2;line-height:1.5}.digitalConfig select,.digitalConfig input{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #52566e;background:#11121d;color:#fff;border-radius:9px}.digitalControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.digitalConfig button,.digitalDownloads button{padding:10px 13px;border-radius:9px;border:1px solid #466b67;background:#153e37;color:#b4ffeb;font-weight:600;cursor:pointer}.digitalDownloads{padding:14px;margin:8px 14px;border:1px solid #3c736b;border-radius:12px;background:#18302c;display:flex;flex-wrap:wrap;gap:8px}.digitalDownloads[hidden]{display:none}.digitalDownloads h3{flex-basis:100%;margin:0 0 4px}</style><link rel="stylesheet" href="/vitrine.css">
 </html>
