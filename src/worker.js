@@ -184,4 +184,35 @@ if(b.action==='cancel'&&['pending','in_process','authorized','in_mediation'].inc
 }
 await persistPayment(env,order,p);
 const t=p.point_of_interaction?.transaction_data;return Response.json({orderId:order.id,status:p.status,statusDetail:p.status_detail,amountCents:order.amount_cents,coupon:order.coupon_code,discountCents:order.discount_cents,items:order.items,serverTime:Date.now(),qrCode:t?.qr_code,qrImage:t?.qr_code_base64,expires:p.date_of_expiration},{headers:{'Cache-Control':'no-store'}})}
-export default {scheduled(_event,env,ctx){ctx.waitUntil(reconcilePayments(env))},async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/payment/webhook'){try{return await paymentWebhook(request,env,url)}catch{return new Response(null,{status:503})}}if(url.pathname==='/api/payment/pix'&&request.method==='POST'){try{return await pix(request,env)}catch{return Response.json({error:'Pagamento temporariamente indisponível'},{status:503})}}if(url.pathname==='/api/payment/config'){if(request.method!=='GET')return new Response(null,{status:405});let verified=false,validationStatus='not_configured';if(env.MP_ACCESS_TOKEN){try{const r=await fetch('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN}});verified=r.ok;validationStatus=r.status;await r.body?.cancel()}catch{validationStatus='connection_error'}}let databaseVerified=false,databaseStatus='not_configured';if(env.SUPABASE_SERVICE_ROLE_KEY){try{const k=env.SUPABASE_SERVICE_ROLE_KEY;const headers={apikey:k};if(!k.startsWith('sb_secret_'))headers.Authorization='Bearer '+k;const db=await fetch('https://vmdnzgtbrqjvgnmpnajr.supabase.co/rest/v1/nexora_orders?select=id&limit=0',{headers});databaseVerified=db.ok;databaseStatus=db.status;await db.body?.cancel()}catch{databaseStatus='connection_error'}}return Response.json({configured:Boolean(env.MP_ACCESS_TOKEN),verified,validationStatus,databaseVerified,databaseStatus,checkoutAvailable:false},{headers:{'Cache-Control':'no-store'}})}if(url.pathname.startsWith('/api/'))return Response.json({error:'Endpoint indisponível'},{status:404});return env.ASSETS.fetch(request)}};
+async function sendOrderEmails(env){
+ if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL||!env.SUPABASE_SERVICE_ROLE_KEY)return;
+ const invoke=(method,data)=>database(env,'rpc/'+method,{method:'POST',body:JSON.stringify(data)});
+ const batch=await invoke('nexora_take_mail',{});
+ if(!batch.ok)throw Error('Falha ao consultar a fila de e-mail');
+ const jobs=await batch.json();
+ await Promise.all(jobs.map(async job=>{
+  const delivered=job.event_kind==='delivered';
+  const title=delivered?'Pedido entregue':'Pagamento confirmado';
+  const order=job.order_ref.slice(0,8);
+  const amount=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(job.cents/100);
+  const body=delivered?'Seu pedido foi marcado como entregue. Confira a conversa e avalie a compra em Chat de compra.':'Recebemos seu pagamento de '+amount+'. Acesse Chat de compra para combinar a entrega com o atendimento.';
+  const url='https://nexoradigitaloficial.gpzinntvoficial.workers.dev/';
+  let code=0;
+  try{
+   const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',signal:AbortSignal.timeout(12000),headers:{accept:'application/json','content-type':'application/json','api-key':env.BREVO_API_KEY},body:JSON.stringify({
+    sender:{email:env.BREVO_SENDER_EMAIL,name:'Nexora Digital'},to:[{email:job.recipient}],
+    subject:title+' · pedido #'+order+' | Nexora Digital',
+    textContent:title+' · Pedido #'+order+'\n\n'+body+'\n\nAcessar loja: '+url+'\n\nNexora Digital',
+    htmlContent:'<div style="font:16px/1.6 Arial,sans-serif;color:#152136;max-width:520px;margin:auto;padding:24px"><b>NEXORA DIGITAL</b><h1 style="font-size:24px">'+title+'</h1><p>Pedido #'+order+'</p><p>'+body+'</p><p><a href="'+url+'" style="display:inline-block;padding:10px 18px;background:#72f5cd;color:#10202a;border-radius:10px;text-decoration:none">Acessar a loja</a></p></div>',
+    headers:{idempotencyKey:job.job},tags:['nexora-'+job.event_kind]
+   })});
+   code=res.status;
+   if(code===400){const err=await res.json().catch(()=>({}));if(err.code==='duplicate_parameter'&&/idempotenc/i.test(err.message||''))code=208}
+   else await res.body?.cancel();
+  }catch{}
+  const saved=await invoke('nexora_finish_mail',{job:job.job,code});
+  if(!saved.ok)throw Error('Falha ao atualizar fila de e-mail');
+  if(code<200||code>=300)console.warn('Nexora: e-mail pendente',code);
+ }));
+}
+export default {scheduled(_event,env,ctx){ctx.waitUntil(reconcilePayments(env));ctx.waitUntil(sendOrderEmails(env))},async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/payment/webhook'){try{return await paymentWebhook(request,env,url)}catch{return new Response(null,{status:503})}}if(url.pathname==='/api/payment/pix'&&request.method==='POST'){try{return await pix(request,env)}catch{return Response.json({error:'Pagamento temporariamente indisponível'},{status:503})}}if(url.pathname==='/api/payment/config'){if(request.method!=='GET')return new Response(null,{status:405});let verified=false,validationStatus='not_configured';if(env.MP_ACCESS_TOKEN){try{const r=await fetch('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN}});verified=r.ok;validationStatus=r.status;await r.body?.cancel()}catch{validationStatus='connection_error'}}let databaseVerified=false,databaseStatus='not_configured';if(env.SUPABASE_SERVICE_ROLE_KEY){try{const k=env.SUPABASE_SERVICE_ROLE_KEY;const headers={apikey:k};if(!k.startsWith('sb_secret_'))headers.Authorization='Bearer '+k;const db=await fetch('https://vmdnzgtbrqjvgnmpnajr.supabase.co/rest/v1/nexora_orders?select=id&limit=0',{headers});databaseVerified=db.ok;databaseStatus=db.status;await db.body?.cancel()}catch{databaseStatus='connection_error'}}return Response.json({configured:Boolean(env.MP_ACCESS_TOKEN),verified,validationStatus,databaseVerified,databaseStatus,checkoutAvailable:false},{headers:{'Cache-Control':'no-store'}})}if(url.pathname.startsWith('/api/'))return Response.json({error:'Endpoint indisponível'},{status:404});return env.ASSETS.fetch(request)}};
