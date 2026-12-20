@@ -444,8 +444,8 @@ window.setNexoraSlides=slides=>{
       <div class="shelf pixBody">
         <div id="pixResult" hidden>
           <img id="pixImage" alt="QR Code Pix">
-          <div><h2>Pague no app do banco</h2><p>Escaneie o QR Code ou use o Pix Copia e Cola.</p>
-            <label>Código Pix<textarea id="pixCode" rows="2" readonly></textarea></label>
+          <div><h2>Pague no app do banco</h2><p id="pixInstructions"></p>
+            <label id="pixCodeLabel">Código Pix<textarea id="pixCode" rows="2" readonly></textarea></label>
             <button type="button" class="accentBtn" id="pixCopy"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16H3V3h13v1"/></svg> Copiar código Pix</button><small id="pixCopyFeedback" role="status"></small>
           </div>
         </div>
@@ -795,7 +795,19 @@ function renderPix(p){
   const expired=p.status==='expired'||p.statusDetail==='expired';
   pixFinished=approved||ended;
   const waiting=!pixFinished;
-  if(waiting&&p.qrImage&&p.qrCode){el('pixImage').src='data:image/png;base64,'+p.qrImage;el('pixCode').value=p.qrCode;el('pixResult').hidden=false}
+  if(waiting&&(p.qrImage||p.qrCode)){
+    const image=el('pixImage'),code=el('pixCode');
+    image.hidden=!p.qrImage;
+    if(p.qrImage)image.src='data:image/png;base64,'+p.qrImage;
+    else image.removeAttribute('src');
+    if(code.value!==(p.qrCode||''))el('pixCopyFeedback').textContent='';
+    code.value=p.qrCode||'';
+    el('pixCodeLabel').hidden=el('pixCopy').hidden=!p.qrCode;
+    el('pixInstructions').textContent=p.qrImage
+      ?(p.qrCode?'Escaneie o QR Code ou use o Pix Copia e Cola.':'Escaneie o QR Code.')
+      :'Use o Pix Copia e Cola no app do seu banco.';
+    el('pixResult').hidden=false;
+  }
   if(pixFinished){
     if(approved||expired)void loadPromos();
     stopPix();el('pixResult').hidden=true;el('pixImage').removeAttribute('src');el('pixCode').value='';el('pixTime').textContent='—';
@@ -857,7 +869,14 @@ window.addEventListener('hashchange',()=>{
 el('checkoutForm').onsubmit=async e=>{
   e.preventDefault();
   const btn=e.target.querySelector('[type=submit]'),notice=el('checkoutNotice');
-  if(btn.disabled||!validBuyerCpf(el('buyerCpf').value))return;
+  if(btn.disabled)return;
+  const cpf=el('buyerCpf');
+  if(!validBuyerCpf(cpf.value)){
+    cpf.setCustomValidity('CPF inválido. Confira os números.');
+    cpf.focus();
+    cpf.reportValidity();
+    return;
+  }
   btn.disabled=true;journey.querySelector('.journeyTop').inert=true;el('backCart').disabled=true;notice.textContent='Gerando Pix…';
   try{
     const session=(await sb.auth.getSession()).data.session;
@@ -2711,6 +2730,7 @@ body:has(#accountEdit[open]){overflow:hidden}
 #pixResult{display:grid;grid-template-columns:minmax(155px,42%) minmax(0,1fr);align-items:center;gap:20px;width:100%}
 #pixResult:not([hidden])+.jxIcon{display:none}
 #pixResult>div{display:grid;gap:12px}
+#pixImage[hidden]+div{grid-column:1/-1}
 #pixImage{width:100%;max-width:282px;justify-self:center;aspect-ratio:1;background:white;object-fit:contain;padding:8px;border-radius:13px;border:1px solid var(--stroke)}
 #pixStatus:not(:empty){text-align:center;color:var(--text);font-weight:560}
 #pixCode{font-size:13px;word-break:break-all}
