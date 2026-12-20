@@ -33,7 +33,13 @@
    <section class="catalogHero" aria-labelledby="catalogIntro">
       <div class="heroCopy">
         <h1 id="catalogIntro">Jogos, streaming<br>e <em>serviços digitais.</em></h1>
-        <label class="shopFind"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input type="search" id="search" aria-label="Buscar produtos" placeholder="Buscar no catálogo" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+        <form class="shopFind" role="search" id="catalogSearch">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
+          <input type="search" id="search" aria-label="Buscar produtos" placeholder="O que você procura?" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="/">
+          <button type="submit" aria-label="Ver resultados" title="Ver resultados">
+            <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </button>
+        </form>
       </div>
       <div class="heroFrame">
         <img class="heroPhoto" src="/nexora-control.jpg" alt="" fetchpriority="high" width="1536" height="1024">
@@ -285,6 +291,12 @@ for(const tile of $('nxFilters').children){
   catalogLinks.append(shortcut);
 }
 $('search').oninput=render;
+$('catalogSearch').onsubmit=event=>{
+  event.preventDefault();
+  render();
+  $('adsTitle').focus({preventScroll:true});
+  $('adsSection').scrollIntoView({block:'start',behavior:allowMotion.matches?'smooth':'instant'});
+};
 $('nxSort').onchange=render;
 function browse(key){
   category=key;$('search').value='';closeNav();render();window.scrollTo(0,0)
