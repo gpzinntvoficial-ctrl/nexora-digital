@@ -181,7 +181,7 @@
     </section>
     <section data-view="marketing" class="postDesk marketingDesk" hidden>
   <div class="postKpis"><div class="sheet"><span>Cupons ativos</span><strong id="campaignActive">—</strong></div><div class="sheet"><span>Compras confirmadas com cupom</span><strong id="campaignPaid">—</strong></div><div class="sheet"><span>Descontos concedidos</span><strong id="campaignDiscount">—</strong></div></div>
-  <div class="sheet"><div class="line5"><h2>Desempenho das campanhas</h2><button data-go="coupons" class="primary">Gerenciar campanhas e cupons</button></div><p>Valores registrados em pedidos pagos ou entregues; reservas pendentes não entram neste relatório.</p><div id="marketingRows" aria-live="polite"></div></div><div class="sheet"><h2>Procura por produtos esgotados</h2><p>Clientes aguardando reposição por opção de produto.</p><div id="restockDemand" aria-live="polite"></div></div><div class="sheet"><h2>Programa de indicação</h2><div class="loyaltyAdmin"><div><small>Links criados</small><strong id="referralLinksTotal">—</strong></div><div><small>Indicações registradas</small><strong id="referralTotal">—</strong></div></div><p>Recompensas em créditos e cashback desativadas. Os totais representam cadastros atribuídos, não vendas.</p></div>
+  <div class="sheet"><div class="line5"><h2>Desempenho das campanhas</h2><button data-go="coupons" class="primary">Gerenciar campanhas e cupons</button></div><p>Valores registrados em pedidos pagos ou entregues; reservas pendentes não entram neste relatório.</p><div id="marketingRows" aria-live="polite"></div></div><div class="sheet"><h2>Procura por produtos esgotados</h2><p>Clientes aguardando reposição por opção de produto.</p><div id="restockDemand" aria-live="polite"></div></div><div class="sheet"><h2>Programa de indicação</h2><div class="loyaltyAdmin"><div><small>Links criados</small><strong id="referralLinksTotal">—</strong></div><div><small>Indicações registradas</small><strong id="referralTotal">—</strong></div></div><p>Os totais representam cadastros atribuídos, não vendas. Recompensas por indicação permanecem desativadas.</p></div><div class="sheet"><h2>Cashback da loja</h2><form id="cashbackSettingsForm"><label>Percentual sobre o valor pago via Pix (%)<input id="cashbackRate" type="number" min="0" max="20" step="1" required></label><label class="campaignCheck"><input id="cashbackEnabled" type="checkbox"> Ativar cashback e uso de créditos</label><p>Créditos liberados após 7 dias da entrega e pagamento confirmado. Uso de até 50% do valor após cupom, preservando R$ 1,00 no Pix. Reembolsos revertem o cashback; não há saque.</p><button type="submit" class="accentBtn" disabled>Salvar configuração</button><p id="cashbackSettingsStatus" role="status"></p></form></div>
 </section><section data-view="post" hidden class="postDesk">
   <div class="postKpis"><div class="sheet"><span>Reembolsos em análise</span><strong id="postPending">—</strong></div><div class="sheet"><span>Opções com estoque baixo</span><strong id="postLow">—</strong></div><div class="sheet"><span>Pedidos confirmados · 30 dias</span><strong id="postConfirmed">—</strong></div></div>
   <div class="sheet"><div class="line5"><h2>Solicitações de reembolso</h2><select id="postRefundFilter" aria-label="Filtrar reembolsos"><option value="">Todas</option><option value="pending">Em análise</option><option value="approved_for_processing">Aprovadas para processamento</option><option value="rejected">Não aprovadas</option></select></div><div id="postRefundRows" aria-live="polite"></div></div>
@@ -422,7 +422,7 @@ window.setNexoraSlides=slides=>{
         <div id="profileOrders" aria-live="polite"></div>
       </section>
       <section id="profileSaved" class="activitySection" hidden><h2>Meus favoritos</h2><p id="savedStatus" role="status"></p><div id="profileFavorites" aria-live="polite"></div></section>
-      <section id="profileLoyalty" class="activitySection" hidden><h2>Fidelidade Nexora</h2><div class="loyaltyCards"><article class="loyaltyTile"><h3>Indique amigos</h3><p>Compartilhe seu link pessoal. A indicação é registrada quando um novo cliente confirma o código.</p><div class="loyaltyNumber"><strong id="referralCount">—</strong><small>Indicações registradas</small></div><label for="referralLink" id="referralLinkLabel" hidden>Seu link de convite</label><input id="referralLink" type="url" readonly hidden><button type="button" id="referralCopy" class="accentBtn" disabled>Gerar meu link</button><p id="referralCopyStatus" role="status"></p></article><article class="loyaltyTile"><h3>Recebeu um convite?</h3><p>Confirme o código em até 7 dias após criar sua conta e antes do primeiro pedido.</p><form id="referralClaim"><label for="referralCode">Código de indicação</label><input id="referralCode" maxlength="300" autocomplete="off" placeholder="Cole o código"><button type="submit" class="accentBtn" disabled>Confirmar indicação</button></form><p id="referralClaimStatus" role="status"></p></article><article class="loyaltyTile loyaltyWallet"><h3>Carteira de benefícios</h3><p>Cashback e créditos ainda não estão ativos. Nenhuma recompensa financeira é gerada nesta etapa.</p><h4>Histórico de créditos</h4><div id="loyaltyHistory" aria-live="polite"></div></article></div></section><section id="profileRestock" class="activitySection" hidden><h2>Avisos de estoque</h2><p>Receba um aviso aqui na loja quando um produto voltar. Você pode cancelar a qualquer momento.</p><div id="profileRestockRows" aria-live="polite"></div></section><section id="profileRatings" class="activitySection" hidden><h2>Avaliações recebidas</h2><div id="profileReviews" aria-live="polite"></div></section>
+      <section id="profileLoyalty" class="activitySection" hidden><h2>Fidelidade Nexora</h2><div class="loyaltyCards"><article class="loyaltyTile"><h3>Indique amigos</h3><p>Compartilhe seu link pessoal. A indicação é registrada quando um novo cliente confirma o código.</p><div class="loyaltyNumber"><strong id="referralCount">—</strong><small>Indicações registradas</small></div><label for="referralLink" id="referralLinkLabel" hidden>Seu link de convite</label><input id="referralLink" type="url" readonly hidden><button type="button" id="referralCopy" class="accentBtn" disabled>Gerar meu link</button><p id="referralCopyStatus" role="status"></p></article><article class="loyaltyTile"><h3>Recebeu um convite?</h3><p>Confirme o código em até 7 dias após criar sua conta e antes do primeiro pedido.</p><form id="referralClaim"><label for="referralCode">Código de indicação</label><input id="referralCode" maxlength="300" autocomplete="off" placeholder="Cole o código"><button type="submit" class="accentBtn" disabled>Confirmar indicação</button></form><p id="referralClaimStatus" role="status"></p></article><article class="loyaltyTile loyaltyWallet"><h3>Carteira de benefícios</h3><div class="loyaltyNumber"><strong id="loyaltyBalance">—</strong><small>Créditos disponíveis na loja</small></div><p id="loyaltyProgram">Consultando programa…</p><p>Sem saque. Estornos podem reduzir créditos futuros.</p><h4>Histórico de créditos</h4><div id="loyaltyHistory" aria-live="polite"></div></article></div></section><section id="profileRestock" class="activitySection" hidden><h2>Avisos de estoque</h2><p>Receba um aviso aqui na loja quando um produto voltar. Você pode cancelar a qualquer momento.</p><div id="profileRestockRows" aria-live="polite"></div></section><section id="profileRatings" class="activitySection" hidden><h2>Avaliações recebidas</h2><div id="profileReviews" aria-live="polite"></div></section>
     </div>
   </section>
   <section id="purchaseChatPage" class="journeyBody" hidden aria-labelledby="chatTitle">
@@ -469,7 +469,7 @@ window.setNexoraSlides=slides=>{
         <label>Nome completo<input id="buyerName" autocomplete="name" required maxlength="120" placeholder="Nome e sobrenome"></label>
         <label>CPF<input id="buyerCpf" inputmode="numeric" maxlength="14" required placeholder="000.000.000-00"></label>
         <label>Cupom de desconto (opcional)<input id="buyerCoupon" maxlength="40" placeholder="Digite seu cupom" autocomplete="off" autocapitalize="characters"></label>
-        <p id="checkoutNotice" role="status">Confira seus dados antes de gerar o Pix.</p>
+        <label class="campaignCheck" id="checkoutCreditLabel" hidden><input type="checkbox" id="checkoutCredit"> Usar créditos disponíveis <span id="checkoutCreditBalance"></span></label><p id="checkoutNotice" role="status">Confira seus dados antes de gerar o Pix.</p>
         <button class="accentBtn" type="submit">Gerar Pix <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button type="button" id="backCart"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4l6-6m-6 6 6 6"/></svg> Voltar ao carrinho</button>
       </form>
     </section>
@@ -489,7 +489,7 @@ window.setNexoraSlides=slides=>{
       </div>
       <aside class="shelf totals">
         <h2>Seu pagamento</h2>
-        <div id="pixDiscountSummary" hidden><p>Subtotal <strong id="pixSubtotal">—</strong></p><p>Desconto <strong id="pixDiscount">—</strong></p></div>
+        <div id="pixDiscountSummary" hidden><p>Subtotal <strong id="pixSubtotal">—</strong></p><p id="pixCouponRow">Cupom <strong id="pixDiscount">—</strong></p><p id="pixCreditRow" hidden>Créditos <strong id="pixCredit">—</strong></p></div>
         <p class="sumLine">Total <strong id="pixAmount">—</strong></p>
         <p id="timeRow">Tempo restante <strong id="pixTime">—</strong></p>
         <button type="button" class="accentBtn" id="pixCheck"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v6h-6m6 0a8.4 8.4 0 0 0-16-1M4 20v-6h6m-6 0a8.4 8.4 0 0 0 16 1"/></svg> Consultar pagamento</button>
@@ -825,6 +825,13 @@ function setupInbox(x){
   el('reviewForm').hidden=true;el('reviewForm').reset();
 }
 
+async function loadCheckoutCredit(user){
+ const label=el('checkoutCreditLabel');label.hidden=true;el('checkoutCredit').checked=false;if(!user)return;
+ const [balance,settings]=await Promise.all([sb.from('nexora_loyalty_balance').select('balance_cents').eq('user_id',user).maybeSingle(),sb.from('nexora_cashback_settings').select('enabled').eq('id',true).single()]);
+ if(user!==checkoutUser||el('checkoutDetails').hidden||el('realCart').hidden)return;
+ const cents=Number(balance.data?.balance_cents||0);if(balance.error||settings.error||!settings.data.enabled||cents<=0)return;
+ el('checkoutCreditBalance').textContent='('+money(cents)+')';label.hidden=false;
+}
 function openRealCart(){if(location.hash!=='#carrinho')history.pushState(null,'','#carrinho');restoreBasket();const pending=pendingPix();const d=el('realCart'),list=el('realCartItems');list.replaceChildren();let total=0,unavailable=false;for(const id of realBasket){const listed=catalog.find(a=>a.id===id&&a.price_cents);const snapshot=pending?.items?.find(a=>a.id===id);const x=snapshot?{...listed,...snapshot}:listed||{title:'Anúncio indisponível',price_cents:0,category:''};const usable=!!snapshot||listed?.stock>0||pending?.ids.includes(id);if(usable)total+=x.price_cents;else unavailable=true;const row=node('div');row.className='cartItem';const locked=pending?.ids.includes(id);const remove=node('button',locked?'Pix pendente':'Remover');remove.disabled=!!locked;remove.onclick=()=>{realBasket=realBasket.filter(a=>a!==id);saveBasket();openRealCart()};const img=node('img');if(x.image)img.src=x.image;else img.hidden=true;img.alt='';const detail=node('div');detail.append(node('strong',x.title),node('p',x.category),node('strong',usable?money(x.price_cents):'Indisponível'));row.append(img,detail,remove);list.append(row)}displayCart(d,list,pending);el('realTotal').textContent=money(total);el('realSubtotal').textContent=money(total);
 el('cartDiscountLine').hidden=true;
 if(pending){
@@ -836,7 +843,7 @@ if(pending){
    el('cartDiscountValue').textContent='− '+money(subtotal-due);
    el('cartDiscountLine').hidden=false;
  }
-}el('realCheckout').textContent=pending?'Retomar pagamento Pix':loggedIn?'Continuar para identificação':'Entrar para continuar';el('realCheckout').disabled=!pending&&(!total||unavailable);el('cartNotice').textContent=pending?(realBasket.some(id=>!pending.ids.includes(id))?'O resumo mostra apenas o Pix pendente. Os outros itens continuam no carrinho.':'Retome o pagamento para abrir o mesmo QR Code.'):unavailable?'Remova os produtos indisponíveis para continuar.':'O cupom pode ser informado na próxima etapa.';d.querySelectorAll('.cartSteps span').forEach((step,i)=>step.classList.toggle('current',i===0));el('checkoutDetails').hidden=true;d.querySelector('.cartLayout').hidden=false;el('count').textContent=realBasket.length;d.hidden=false;document.body.classList.add('cartPage');window.scrollTo(0,0)}el('navCart').onclick=()=>{closeNav();openRealCart()};function closeRealCart(){if(location.hash==='#carrinho'||location.hash==='#carrinho/identificacao')history.replaceState(null,'',location.pathname+location.search);el('realCart').hidden=true;document.body.classList.remove('cartPage');window.scrollTo(0,0)}el('realClose').onclick=closeRealCart;el('realCheckout').onclick=()=>{if(!loggedIn){checkoutAfterLogin=true;closeRealCart();requestLogin();return}const order=pendingPix();if(order){openPix(order);return}history.replaceState(null,'','#carrinho/identificacao');el('realCart').querySelector('.cartLayout').hidden=true;el('checkoutDetails').hidden=false;el('estimate').textContent=el('realSubtotal').textContent;el('cartTitle').textContent='Identificação';window.scrollTo(0,0);const steps=el('realCart').querySelectorAll('.cartSteps span');steps[0].classList.remove('current');steps[1].classList.add('current')};el('backCart').onclick=()=>{openRealCart();const steps=el('realCart').querySelectorAll('.cartSteps span');steps[0].classList.add('current');steps[1].classList.remove('current')};el('buyerCpf').oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=v.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.setCustomValidity('')};function validBuyerCpf(value){const v=value.replace(/\D/g,'');if(v.length!==11||/^(\d)\1{10}$/.test(v))return false;for(let n=9;n<=10;n++){let sum=0;for(let i=0;i<n;i++)sum+=Number(v[i])*(n+1-i);if((sum*10%11)%10!==Number(v[n]))return false}return true}el('buyerCpf').onblur=e=>{e.target.setCustomValidity(e.target.value&&!validBuyerCpf(e.target.value)?'CPF inválido. Confira os números.':'')};
+}el('realCheckout').textContent=pending?'Retomar pagamento Pix':loggedIn?'Continuar para identificação':'Entrar para continuar';el('realCheckout').disabled=!pending&&(!total||unavailable);el('cartNotice').textContent=pending?(realBasket.some(id=>!pending.ids.includes(id))?'O resumo mostra apenas o Pix pendente. Os outros itens continuam no carrinho.':'Retome o pagamento para abrir o mesmo QR Code.'):unavailable?'Remova os produtos indisponíveis para continuar.':'O cupom pode ser informado na próxima etapa.';d.querySelectorAll('.cartSteps span').forEach((step,i)=>step.classList.toggle('current',i===0));el('checkoutDetails').hidden=true;d.querySelector('.cartLayout').hidden=false;el('count').textContent=realBasket.length;d.hidden=false;document.body.classList.add('cartPage');window.scrollTo(0,0)}el('navCart').onclick=()=>{closeNav();openRealCart()};function closeRealCart(){if(location.hash==='#carrinho'||location.hash==='#carrinho/identificacao')history.replaceState(null,'',location.pathname+location.search);el('realCart').hidden=true;document.body.classList.remove('cartPage');window.scrollTo(0,0)}el('realClose').onclick=closeRealCart;el('realCheckout').onclick=()=>{if(!loggedIn){checkoutAfterLogin=true;closeRealCart();requestLogin();return}const order=pendingPix();if(order){openPix(order);return}history.replaceState(null,'','#carrinho/identificacao');el('realCart').querySelector('.cartLayout').hidden=true;el('checkoutDetails').hidden=false;void loadCheckoutCredit(checkoutUser);el('estimate').textContent=el('realSubtotal').textContent;el('cartTitle').textContent='Identificação';window.scrollTo(0,0);const steps=el('realCart').querySelectorAll('.cartSteps span');steps[0].classList.remove('current');steps[1].classList.add('current')};el('backCart').onclick=()=>{openRealCart();const steps=el('realCart').querySelectorAll('.cartSteps span');steps[0].classList.add('current');steps[1].classList.remove('current')};el('buyerCpf').oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=v.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.setCustomValidity('')};function validBuyerCpf(value){const v=value.replace(/\D/g,'');if(v.length!==11||/^(\d)\1{10}$/.test(v))return false;for(let n=9;n<=10;n++){let sum=0;for(let i=0;i<n;i++)sum+=Number(v[i])*(n+1-i);if((sum*10%11)%10!==Number(v[n]))return false}return true}el('buyerCpf').onblur=e=>{e.target.setCustomValidity(e.target.value&&!validBuyerCpf(e.target.value)?'CPF inválido. Confira os números.':'')};
 let activePix=null,pixTimer=0,pixClock=0,pixBusy=false,pixExpires=0,pixOffset=0,pixFinished=false;
 const pixStore='nexoraActivePix';
 let checkoutUser=null,checkoutAfterLogin=false;
@@ -881,9 +888,11 @@ function renderPix(p){
     activePix.amountCents=p.amountCents;
     try{localStorage.setItem(pixStorageKey(),JSON.stringify(activePix))}catch{}
   }
-  const discount=Number(p.discountCents)||0;
-  el('pixDiscountSummary').hidden=!(discount>0);
-  if(discount>0){el('pixSubtotal').textContent=money(Number(p.amountCents)+discount);el('pixDiscount').textContent=(p.coupon?p.coupon+' · ':'')+'− '+money(discount)}
+  const discount=Number(p.discountCents)||0,credit=Number(p.creditCents)||0;
+  el('pixDiscountSummary').hidden=!(discount>0||credit>0);el('pixCouponRow').hidden=!(discount>0);el('pixCreditRow').hidden=!(credit>0);
+  if(discount||credit)el('pixSubtotal').textContent=money(Number(p.amountCents)+discount+credit);
+  if(discount>0)el('pixDiscount').textContent=(p.coupon?p.coupon+' · ':'')+'− '+money(discount);
+  if(credit>0)el('pixCredit').textContent='− '+money(credit);
   if(Number.isFinite(Number(p.amountCents))&&p.amountCents!=null)el('pixAmount').textContent=money(Number(p.amountCents));
   if(p.expires)pixExpires=Date.parse(p.expires)||0;
   if(p.serverTime)pixOffset=p.serverTime-Date.now();
@@ -984,7 +993,7 @@ el('checkoutForm').onsubmit=async e=>{
     if(!items.length||items.length!==realBasket.length)throw Error("Confira os itens indisponíveis no carrinho.");const ids=items.map(x=>x.id).sort(),key='nexoraPix:'+session.user.id+':'+ids.join(',');
     const id=sessionStorage.getItem(key)||crypto.randomUUID();
     sessionStorage.setItem(key,id);
-    const p=await pixRequest({orderId:id,ids,cpf:el('buyerCpf').value,coupon:el('buyerCoupon').value});
+    const p=await pixRequest({orderId:id,ids,cpf:el('buyerCpf').value,coupon:el('buyerCoupon').value,useCredit:!el('checkoutCreditLabel').hidden&&el('checkoutCredit').checked});
     notice.textContent='Informe seus dados para gerar o Pix.';
     const canonicalId=p.orderId||id;
     sessionStorage.setItem(key,canonicalId);
@@ -1303,12 +1312,16 @@ async function loadLoyalty(user){
  const ticket=++loyaltyTicket,copy=el('referralCopy'),form=el('referralClaim'),apply=form.querySelector('button'),link=el('referralLink'),historyList=el('loyaltyHistory');
  const valid=()=>stillViewingProfile(user)&&ticket===loyaltyTicket;
  copy.disabled=true;apply.disabled=true;link.hidden=true;link.value='';el('referralLinkLabel').hidden=true;el('referralCount').textContent='—';el('referralCopyStatus').textContent='';el('referralClaimStatus').textContent='';form.hidden=false;el('referralCode').value=referralCandidate();historyList.textContent='Carregando…';
- const [c,r,l]=await Promise.all([
+ el('loyaltyBalance').textContent='—';el('loyaltyProgram').textContent='Consultando programa…';
+ const [c,r,l,balance,settings]=await Promise.all([
  sb.from('nexora_referral_codes').select('code,registered_count').eq('user_id',user).maybeSingle(),
  sb.from('nexora_referrals').select('created_at').eq('user_id',user).maybeSingle(),
- sb.from('nexora_loyalty_ledger').select('kind,amount_cents,created_at').eq('user_id',user).order('created_at',{ascending:false}).limit(100)
+ sb.from('nexora_loyalty_ledger').select('kind,amount_cents,created_at').eq('user_id',user).order('created_at',{ascending:false}).limit(100),
+ sb.from('nexora_loyalty_balance').select('balance_cents').eq('user_id',user).maybeSingle(),sb.from('nexora_cashback_settings').select('enabled,rate_percent').eq('id',true).single()
  ]);
  if(!valid())return;
+ const cents=Number(balance.data?.balance_cents||0);el('loyaltyBalance').textContent=balance.error?'—':money(Math.max(0,cents));
+ el('loyaltyProgram').textContent=settings.error?'Não foi possível consultar o programa.':settings.data.enabled?('Cashback de '+settings.data.rate_percent+'% no valor pago via Pix, liberado após 7 dias da entrega e confirmação. '+(cents<0?'Estornos serão compensados com créditos futuros.':'')):'O programa está pausado. Os créditos já registrados permanecem no histórico.';
  let code=c.data?.code;
  if(c.error){el('referralCopyStatus').textContent='Não foi possível carregar seu convite.'}else{
  el('referralCount').textContent=String(c.data?.registered_count||0);copy.disabled=false;copy.textContent=code?'Copiar link':'Gerar meu link';
@@ -2302,7 +2315,16 @@ function campaignStatus(row){
   if(row.max_uses!=null&&row.used_count>=row.max_uses)return 'Limite atingido';
   return 'Ativo';
 }
+async function loadCashbackSettings(){
+ const user=checkoutUser,form=el('cashbackSettingsForm'),btn=form.querySelector('button'),status=el('cashbackSettingsStatus');btn.disabled=true;status.textContent='Consultando…';
+ const r=await sb.from('nexora_cashback_settings').select('enabled,rate_percent').eq('id',true).single();
+ if(user!==checkoutUser||!allowed())return;
+ if(r.error){status.textContent='Não foi possível consultar a configuração.';return}
+ el('cashbackRate').value=r.data.rate_percent;el('cashbackEnabled').checked=r.data.enabled;btn.disabled=false;status.textContent='';
+ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||user!==checkoutUser||!allowed())return;const rate=Number(el('cashbackRate').value),enabled=el('cashbackEnabled').checked;if(!Number.isInteger(rate)||rate<0||rate>20)return;if(enabled&&rate===0){status.textContent='Defina um percentual maior que zero para ativar.';return}btn.disabled=true;try{const result=await sb.from('nexora_cashback_settings').update({rate_percent:rate,enabled}).eq('id',true).select('enabled').single();if(user!==checkoutUser||!allowed())return;status.textContent=result.error?'Não foi possível salvar.':'Configuração salva.'}finally{if(user===checkoutUser&&allowed())btn.disabled=false}};
+}
 async function loadMarketing(){
+ void loadCashbackSettings();
   const target=el('marketingRows');target.replaceChildren(blank('Consultando campanhas…'));el('restockDemand').replaceChildren(blank('Consultando procura…'));putText('referralLinksTotal','—');putText('referralTotal','—');
   return deskRead('marketing',valid=>Promise.all([
     batches(()=>sb.from('nexora_coupons').select('code,mode,value,starts_at,expires_at,first_purchase_only,show_in_store,max_uses,used_count,active').order('code'),valid),
