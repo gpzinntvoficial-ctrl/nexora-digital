@@ -227,7 +227,7 @@
       </div>
       <div id="plotSlot"></div>
       <div class="sheet"><div class="line5"><h2><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg> Relatório de vendas</h2><button id="exportSales" class="primary">Exportar CSV</button></div>
-        <p>O relatório inclui todas as vendas confirmadas, com valor bruto, taxas e valor líquido informado.</p><p id="exportStatus" role="status"></p></div>
+        <p>O relatório inclui todas as vendas confirmadas, com valor bruto, taxas e valor líquido informado.</p><p id="exportStatus" role="status"></p></div><section id="opsReport" class="sheet"><div class="line5"><h2>Desempenho por produto</h2><select id="opsPeriod" aria-label="Período do relatório"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option></select><button id="opsExport" class="subtle" disabled>CSV por produto</button><button id="opsExportPayments" class="subtle" disabled>CSV de vendas</button></div><div class="opsKpis"><div><small>Recebimentos Pix registrados</small><strong id="opsGross">—</strong></div><div><small>Margem dos pedidos calculáveis</small><strong id="opsMargin">—</strong><small id="opsCoverage"></small></div><div><small>Descontos em cupons</small><strong id="opsCoupons">—</strong></div><div><small>Créditos usados nas compras</small><strong id="opsCredit">—</strong></div></div><p id="opsStatus" role="status"></p><p>A margem estimada usa líquido informado pelo provedor menos custo registrado no pedido, antes de impostos, outras despesas e reembolsos não identificados. Não é lucro contábil. Pedidos com reembolso identificado ou dados incompletos ficam sem margem.</p><div id="opsRanking"></div></section><section class="sheet"><div class="line5"><h2>Estoque e procura</h2><button id="opsEditCost" class="primary" disabled>Cadastrar custos e alerta</button></div><p>Itens ativos com estoque igual ou abaixo do limite configurado, ou até uma venda no período selecionado.</p><div id="opsStock"></div></section><section class="sheet"><h2>Movimentações de fidelidade</h2><p>Registros do período, incluindo reservas e reversões. Não representam transferências bancárias.</p><div id="opsLoyalty"></div></section>
     </section>
     <section id="nxAdminAccountsPanel" data-view="team" hidden>
       <div class="sheet"><h2><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2Q8 5 4 5v7q0 6 8 10 8-4 8-10V5q-4 0-8-3Zm-4 10 3 3 5-6"/></svg> Contas com acesso</h2><div id="nxAdminAccountsList" aria-live="polite"></div></div>
@@ -1617,6 +1617,7 @@ function leaveAdmin(){
   if(supportChat){supportChat=false;closePurchaseChat()}
   for(const id of ['revToday','salesNow','monthQty','revMonth','productCount','stockNote','periodTotal','periodQty','revNet','revFees','revCount','monthGross'])putText(id,'—');
   el('revChart').replaceChildren();putText('revLive','');putText('nxAdminOwnerStatus','');
+  opsState=null;for(const id of ['opsRanking','opsStock','opsLoyalty','opsStatus'])el(id).replaceChildren();for(const id of ['opsGross','opsMargin','opsCoupons','opsCredit','opsCoverage'])putText(id,'—');el('opsExport').disabled=el('opsExportPayments').disabled=true;el('opsEditCost').disabled=true;
   deskOrders=[];deskProducts=[];deskTickets=[];deskSales=[];deskCatalog=[];deskCoupons=[];deskStats={};el('marketingRows').replaceChildren();for(const id of ['campaignActive','campaignPaid','campaignDiscount'])putText(id,'—');postRefunds=[];postAudit=[];postStocks=[];postOrders=[];el('postRefundFilter').value='';for(const id of ['postRefundRows','postStockRows','postTopRows','postAuditRows'])el(id).replaceChildren();for(const id of ['postPending','postLow','postConfirmed'])putText(id,'—');
   for(const id of ['latestRows','orderRows','clientRows','promoList','couponList','supportOrders','nxAdminAccountsList','deskDialogContent','notices','exportStatus'])el(id).replaceChildren();
   for(const id of ['orderSearch','orderStatus','clientSearch','promoFilter','promoSearch','couponSearch','supportSearch','nxAdminNewEmail'])el(id).value='';
@@ -1668,7 +1669,7 @@ function reloadDesk(){
   if(!allowed())return;
   switch(adminTab){
     case 'overview': refreshRevenue();readOrders(true);readInventory();readTickets();break;
-    case 'finance': refreshRevenue();break;case 'post':void loadPostSale();break;
+    case 'finance': refreshRevenue();void loadOpsReport();break;case 'post':void loadPostSale();break;
     case 'clients':case 'sales':readOrders(false);break;
     case 'coupons':void loadCoupons();break;case 'marketing':void loadMarketing();break;
     case 'banner':case 'ads':void adminLoad();break;
@@ -1699,18 +1700,142 @@ async function deskRead(key,load,draw,fail){
   catch(err){if(valid()){errors.add(key);fail(err)}}
   finally{if(jobs.get(key)===ticket)jobs.delete(key);if(!jobs.size)el('syncDesk').classList.remove('updating')}
 }
+let opsState=null;
+function opsWindow(days){
+ const today=day(new Date()),start=new Date(today+'T00:00:00-03:00');start.setUTCDate(start.getUTCDate()-days+1);
+ const end=new Date(today+'T00:00:00-03:00');end.setUTCDate(end.getUTCDate()+1);
+ return {from:start.toISOString(),to:end.toISOString(),label:day(start)+' até '+today};
+}
+async function opsByIds(table,columns,field,ids,valid){
+ const rows=[];
+ for(let i=0;i<ids.length&&valid();i+=100){
+  const group=ids.slice(i,i+100);
+  rows.push(...await batches(()=>sb.from(table).select(columns).in(field,group).order(field).order(table==='nexora_order_costs'?'promotion_id':'id'),valid))
+ }
+ return rows;
+}
+function opsAllocate(total,items){
+ const sum=items.reduce((a,i)=>a+BigInt(i.price_cents),0n);if(sum<=0n)return items.map(()=>0);
+ let cumulative=0n,previous=0n;
+ return items.map(i=>{cumulative+=BigInt(i.price_cents);const next=BigInt(total)*cumulative/sum;const cents=Number(next-previous);previous=next;return cents});
+}
+function calculateOps(sales,orders,snapshots,refunds){
+ const byRef=new Map(orders.map(o=>[o.payment_ref,o])),costs=new Map(snapshots.map(c=>[c.order_id+':'+c.promotion_id,c.cost_cents])),blocked=new Set(refunds.filter(r=>r.status!=='rejected').map(r=>r.order_id)),ranking=new Map();
+ const totals={gross:0,margin:0,complete:0,covered:0,unmatched:0,coupon:0,credit:0};
+ for(const sale of sales){
+  const gross=Number(sale.amount_cents);if(!Number.isSafeInteger(gross)||gross<=0)continue;
+  totals.gross+=gross;const o=byRef.get(sale.payment_ref);
+  if(!o||Number(o.amount_cents)!==gross||!['paid','delivered'].includes(o.status)){totals.unmatched++;continue}
+  const items=Array.isArray(o.items)?o.items:[];
+  if(!items.length||new Set(items.map(i=>i.id)).size!==items.length||items.some(i=>!i.id||!Number.isSafeInteger(i.price_cents)||i.price_cents<=0)){totals.unmatched++;continue}
+  const discount=Number(o.discount_cents)||0,credit=Number(o.loyalty_credit_cents)||0;
+  if(items.reduce((sum,i)=>sum+i.price_cents,0)!==gross+discount+credit){totals.unmatched++;continue}
+  totals.coupon+=discount;totals.credit+=credit;
+  const net=sale.net_cents==null?null:Number(sale.net_cents);
+  const eligible=Number.isSafeInteger(net)&&net>=0&&net<=gross&&!o.loyalty_blocked&&!o.loyalty_full_refund&&!blocked.has(o.id);
+  const grossParts=opsAllocate(gross,items),netParts=eligible?opsAllocate(net,items):[];
+  const allCosts=items.every(i=>{const c=costs.get(o.id+':'+i.id);return c!=null&&Number.isSafeInteger(Number(c))&&Number(c)>=0});
+  if(eligible&&allCosts){totals.complete++;totals.covered+=gross;totals.margin+=net-items.reduce((sum,i)=>sum+Number(costs.get(o.id+':'+i.id)),0)}
+  items.forEach((i,index)=>{
+   const row=ranking.get(i.id)||{id:i.id,title:i.title||'Produto',qty:0,gross:0,margin:0,complete:0};row.qty++;row.gross+=grossParts[index];
+   const c=costs.get(o.id+':'+i.id);
+   if(eligible&&allCosts){row.complete++;row.margin+=netParts[index]-Number(c)}
+   ranking.set(i.id,row)
+  })
+ }
+ return {totals,ranking:[...ranking.values()].sort((a,b)=>b.qty-a.qty||b.gross-a.gross||a.title.localeCompare(b.title))};
+}
+async function loadOpsReport(){
+ if(!allowed()||adminTab!=='finance')return;
+ const period=opsWindow(Number(el('opsPeriod').value)||30),user=checkoutUser;
+ opsState=null;el('opsExport').disabled=el('opsExportPayments').disabled=el('opsEditCost').disabled=true;
+ for(const id of ['opsGross','opsMargin','opsCoupons','opsCredit','opsCoverage'])putText(id,'—');
+ for(const id of ['opsRanking','opsStock','opsLoyalty'])el(id).replaceChildren(blank('Consultando…'));
+ putText('opsStatus','');
+ return deskRead('ops',async valid=>{
+  const [sales,products,costs,ledger]=await Promise.all([
+   batches(()=>sb.from('nexora_sales').select('id,payment_ref,amount_cents,net_cents,fee_cents,paid_at').gte('paid_at',period.from).lt('paid_at',period.to).order('id'),valid),
+   batches(()=>sb.from('nexora_promotions').select('id,title,parent_id,option_label,active,stock').eq('kind','ad').order('id'),valid),
+   batches(()=>sb.from('nexora_product_costs').select('promotion_id,cost_cents,low_stock_threshold').order('promotion_id'),valid),
+   batches(()=>sb.from('nexora_loyalty_ledger').select('id,kind,amount_cents,created_at').gte('created_at',period.from).lt('created_at',period.to).order('id'),valid)
+  ]);
+  const refs=[...new Set(sales.map(s=>s.payment_ref).filter(Boolean))];
+  const orders=await opsByIds('nexora_orders','id,payment_ref,status,items,amount_cents,discount_cents,loyalty_credit_cents,loyalty_blocked,loyalty_full_refund','payment_ref',refs,valid);
+  const ids=orders.map(o=>o.id);
+  const [snapshots,refunds]=await Promise.all([opsByIds('nexora_order_costs','order_id,promotion_id,cost_cents','order_id',ids,valid),opsByIds('nexora_refund_requests','id,order_id,status','order_id',ids,valid)]);
+  return {sales,products,costs,ledger,period,...calculateOps(sales,orders,snapshots,refunds)}
+ },data=>{opsState={...data,user};drawOpsReport()},()=>{
+  putText('opsStatus','Não foi possível carregar o relatório.');for(const id of ['opsRanking','opsStock','opsLoyalty'])reportIssue(el(id),'relatório',loadOpsReport)
+ })
+}
+function opsProductName(p,byId){return p.parent_id?(byId.get(p.parent_id)?.title||'Produto')+' · '+p.title:p.title+(p.option_label?' · '+p.option_label:'')}
+function drawOpsReport(){
+ const r=opsState;if(!r||r.user!==checkoutUser||!allowed())return;
+ const t=r.totals;
+ putText('opsGross',money(t.gross));putText('opsCoupons',money(t.coupon));putText('opsCredit',money(t.credit));
+ putText('opsMargin',t.complete?money(t.margin):'—');putText('opsCoverage',t.complete+' de '+r.sales.length+' pagamentos com margem calculável');
+ putText('opsStatus',r.period.label+(t.unmatched?' · '+t.unmatched+' pagamento(s) sem detalhamento de itens correspondente.':''));
+ createTable(el('opsRanking'),['Produto / opção','Unidades','Pix atribuído','Margem estimada','Cobertura'],r.ranking.map(p=>[p.title,p.qty,money(p.gross),p.complete?money(p.margin):'—',p.complete+' / '+p.qty]),'Nenhuma venda conciliada neste período.');
+ const byId=new Map(r.products.map(p=>[p.id,p])),cfg=new Map(r.costs.map(p=>[p.promotion_id,p])),sold=new Map(r.ranking.map(p=>[p.id,p.qty]));
+ const stock=r.products.filter(p=>p.active&&(!p.parent_id||byId.get(p.parent_id)?.active)).map(p=>({...p,limit:cfg.get(p.id)?.low_stock_threshold??5,qty:sold.get(p.id)||0})).filter(p=>p.stock<=p.limit||p.qty<=1).sort((a,b)=>Number(b.stock<=b.limit)-Number(a.stock<=a.limit)||a.stock-b.stock||a.qty-b.qty);
+ createTable(el('opsStock'),['Produto / opção','Estoque','Limite','Unidades vendidas','Ação'],stock.map(p=>[opsProductName(p,byId),p.stock??'—',p.limit,p.qty,action('Configurar',()=>editOpsCost(p.id),'subtle')]),'Nenhum produto precisa de atenção pelos critérios selecionados.');
+ const labels={cashback:'Cashback emitido',referral:'Crédito de indicação',spend:'Créditos reservados',cashback_reversal:'Reversão de cashback',referral_reversal:'Reversão de indicação',spend_reversal:'Créditos devolvidos'};
+ const grouped=new Map();for(const e of r.ledger){const t=grouped.get(e.kind)||{count:0,cents:0};t.count++;t.cents+=Number(e.amount_cents);grouped.set(e.kind,t)}
+ createTable(el('opsLoyalty'),['Movimentação','Quantidade','Valor'],[...grouped].map(([kind,t])=>[labels[kind]||kind,t.count,money(t.cents)]),'Nenhuma movimentação registrada.');
+ el('opsExport').disabled=el('opsExportPayments').disabled=false;el('opsEditCost').disabled=!r.products.length;
+}
+function editOpsCost(id){
+ const state=opsState,user=checkoutUser;if(!state||state.user!==user||!allowed())return;
+ const byId=new Map(state.products.map(p=>[p.id,p])),cfg=new Map(state.costs.map(p=>[p.promotion_id,p])),box=node('div'),picker=node('select'),cost=node('input'),threshold=node('input'),status=node('p');
+ picker.setAttribute('aria-label','Produto ou opção');for(const p of state.products){const o=node('option',opsProductName(p,byId));o.value=p.id;picker.append(o)}
+ cost.type='number';cost.min='0';cost.max='1000000';cost.step='0.01';cost.setAttribute('aria-label','Custo unitário em reais');cost.placeholder='Sem custo cadastrado';
+ threshold.type='number';threshold.min='0';threshold.max='100000';threshold.step='1';threshold.setAttribute('aria-label','Limite de estoque baixo');
+ const sync=()=>{const c=cfg.get(picker.value);cost.value=c?.cost_cents!=null?String(Number(c.cost_cents)/100):'';threshold.value=String(c?.low_stock_threshold??5)};
+ picker.onchange=sync;if(byId.has(id))picker.value=id;sync();
+ const save=action('Salvar custo e limite',async()=>{
+  if(save.disabled||user!==checkoutUser||!allowed())return;
+  const value=cost.value===''?null:Math.round(Number(cost.value)*100),limit=Number(threshold.value);
+  if((value!==null&&(!Number.isSafeInteger(value)||value<0||value>100000000))||!threshold.value||!Number.isInteger(limit)||limit<0||limit>100000){status.textContent='Confira os valores.';return}
+  save.disabled=picker.disabled=cost.disabled=threshold.disabled=true;const pid=picker.value;
+  try{
+   const data={cost_cents:value,low_stock_threshold:limit};
+   const r=await (cfg.has(pid)?sb.from('nexora_product_costs').update(data).eq('promotion_id',pid):sb.from('nexora_product_costs').insert({promotion_id:pid,...data})).select('promotion_id').single();
+   if(user!==checkoutUser||!allowed())return;if(r.error)throw r.error;cfg.set(pid,{promotion_id:pid,...data});status.textContent='Salvo para os próximos pedidos.';void loadOpsReport();
+  }catch{status.textContent='Não foi possível salvar. Atualize o relatório e tente novamente.'}finally{save.disabled=picker.disabled=cost.disabled=threshold.disabled=false}
+ },'primary');
+ const field=(label,input)=>{const l=node('label',label);l.append(input);return l};
+ box.className='postWarrantyEditor';box.append(node('p','Custo privado, visível apenas à administração. Deixe em branco se desconhecido; zero significa custo realmente zero. Só vale para pedidos futuros.'),field('Produto ou opção',picker),field('Custo unitário (R$)',cost),field('Limite de estoque baixo',threshold),save,status);showDialog('Custos e estoque',box)
+}
+function opsCsvValue(v){let s=String(v??'');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+el('opsPeriod').onchange=()=>void loadOpsReport();
+el('opsEditCost').onclick=()=>editOpsCost();
+el('opsExport').onclick=()=>{
+ const r=opsState;if(!r||r.user!==checkoutUser||!allowed())return;
+ const brl=n=>(n/100).toFixed(2).replace('.',',');
+ const lines=[['Período','Produto','Unidades','Pix atribuído (BRL)','Margem parcial estimada (BRL)','Unidades com margem'],...r.ranking.map(p=>[r.period.label,p.title,p.qty,brl(p.gross),p.complete?brl(p.margin):'',p.complete])];
+ const csv=lines.map(row=>row.map(opsCsvValue).join(';')).join('\r\n'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=node('a');
+ a.href=url;a.download='nexora-produtos-'+r.period.from.slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+el('opsExportPayments').onclick=()=>{
+ const r=opsState;if(!r||r.user!==checkoutUser||!allowed())return;
+ const brl=n=>n==null?'':(Number(n)/100).toFixed(2).replace('.',',');
+ const lines=[['Período','Referência','Data de confirmação UTC','Pix bruto (BRL)','Taxa (BRL)','Líquido informado (BRL)'],...r.sales.map(s=>[r.period.label,s.payment_ref,new Date(s.paid_at).toISOString(),brl(s.amount_cents),brl(s.fee_cents),brl(s.net_cents)])];
+ const csv=lines.map(row=>row.map(opsCsvValue).join(';')).join('\r\n'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=node('a');
+ a.href=url;a.download='nexora-vendas-'+r.period.from.slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
 function reportIssue(target,what,fn){
   const message=blank('Falha ao carregar '+what);message.append(action('Tentar de novo',fn));target.replaceChildren(message)
 }
 function readInventory(){
-  return deskRead('ads',valid=>batches(()=>sb.from('nexora_promotions').select('id,parent_id,kind,title,active,category,price_cents,stock,position').order('id',{ascending:false}),valid),rows=>{
-    inventoryStats(rows);drawRecent();drawNotices()
+  return deskRead('ads',valid=>Promise.all([batches(()=>sb.from('nexora_promotions').select('id,parent_id,kind,title,active,category,price_cents,stock,position').order('id',{ascending:false}),valid),batches(()=>sb.from('nexora_product_costs').select('promotion_id,low_stock_threshold').order('promotion_id'),valid)]),([rows,cfg])=>{
+    inventoryStats(rows,cfg);drawRecent();drawNotices()
   },()=>{putText('productCount','—');putText('stockNote','Falha na consulta');deskStats.out=null;putText('bannerCount','Ver banners');drawRecent();drawNotices()})
 }
-function inventoryStats(rows){
+function inventoryStats(rows,cfg=[]){
+  const limits=new Map(cfg.map(c=>[c.promotion_id,c.low_stock_threshold]));
   const stock=new Set(rows.filter(v=>v.active&&v.stock>0).map(v=>v.parent_id||v.id));
   deskProducts=rows.filter(p=>p.kind==='ad'&&!p.parent_id).map(p=>({...p,out:p.active&&!stock.has(p.id)}));
-  deskStats.out=deskProducts.filter(p=>p.out).length;deskStats.low=rows.filter(p=>p.active&&p.kind==='ad'&&p.stock!=null&&p.stock<=5).length;
+  deskStats.out=deskProducts.filter(p=>p.out).length;deskStats.low=rows.filter(p=>p.active&&p.kind==='ad'&&p.stock!=null&&p.stock<=(limits.get(p.id)??5)).length;
   const banners=rows.filter(p=>p.kind==='banner'&&p.active).length;
   putText('productCount',deskProducts.length);putText('bannerCount',banners===1?'1 banner ativo':banners+' banners ativos');
   putText('stockNote',deskStats.out?deskStats.out+(deskStats.out===1?' esgotado':' esgotados'):deskProducts.filter(p=>p.active).length+' em exibição');
@@ -1724,7 +1849,7 @@ function readTickets(){
 function drawNotices(){
   if(!allowed())return;
   const paid=orderActivity?.count,list=el('notices');list.replaceChildren();
-  for(const [title,qty,tab,icon] of [['Aguardando entrega',paid,'sales','sales'],['Produtos esgotados',deskStats.out,'ads','ads'],['Estoque baixo',deskStats.low,'post','post'],['Chamados abertos',deskStats.tickets,'support','support']]){
+  for(const [title,qty,tab,icon] of [['Aguardando entrega',paid,'sales','sales'],['Produtos esgotados',deskStats.out,'ads','ads'],['Estoque baixo',deskStats.low,'finance','post'],['Chamados abertos',deskStats.tickets,'support','support']]){
     const b=action('',()=>{
       selectAdminTab(tab);
       if(tab==='sales'){el('orderStatus').value='paid';el('orderSearch').value='';orderPage=0}
@@ -3820,5 +3945,5 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 </style><style>.flashCampaigns{margin:20px 0;padding:20px;border:1px solid #605580;border-radius:18px;background:linear-gradient(100deg,rgba(105,75,180,.18),rgba(30,135,112,.13))}.flashCampaigns[hidden]{display:none}.flashCampaigns h2{font-size:21px;margin:0 0 12px}.flashCampaigns #flashCampaignList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.flashCampaign{border:1px solid #65607d;border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:12px;justify-content:space-between}.flashCampaign[hidden]{display:none}.flashCampaign strong{font-size:22px}.flashCampaign p{margin:5px 0;font-size:13px}.flashActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.flashActions time{font-variant-numeric:tabular-nums;font-weight:700;color:inherit}.flashActions button{background:#59dcb4;color:#10221b;padding:9px 13px;border-radius:10px}.flashCampaigns #flashStatus:empty{display:none}.flashCampaigns #flashStatus{font-size:13px;margin-bottom:0}.campaignCheck{display:flex!important;gap:9px;align-items:center;font-size:13px;line-height:1.45;margin-top:12px}.campaignCheck[hidden]{display:none!important}.campaignCheck input{width:auto!important;flex:none;accent-color:#6de1ba}.marketingDesk .line5{flex-wrap:wrap}@media(max-width:500px){.flashCampaigns{padding:12px}}</style><style>
 #restockButton{width:100%;margin-top:8px}#restockStatus{font-size:.85rem;line-height:1.45;margin:6px 0}.choiceButton[data-soldout="true"]{opacity:.72}.choiceButton[data-soldout="true"][aria-pressed="true"]{opacity:1}
 .restockEntry{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--stroke,#ffffff22);flex-wrap:wrap}.restockEntry>div{flex:1 1 180px;display:grid;gap:5px}.restockEntry small{opacity:.8}.restockEntry button{min-height:36px}.activityNav{flex-wrap:wrap}#restockBell{padding:10px 0;border-bottom:1px solid #ffffff25}#restockBell h3{font-size:.85rem;margin:0 0 8px}#restockBellRows{max-height:40vh;overflow:auto}
-</style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><link rel="stylesheet" href="/vitrine.css">
+</style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><style>.opsKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.opsKpis>div{border:1px solid var(--stroke,#ffffff25);border-radius:12px;padding:14px;display:grid;gap:6px}.opsKpis strong{font-size:1.45rem;overflow-wrap:anywhere}#opsReport .line5{flex-wrap:wrap}#opsRanking,#opsStock,#opsLoyalty{overflow:auto}@media(max-width:850px){.opsKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.opsKpis{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/vitrine.css">
 </html>
