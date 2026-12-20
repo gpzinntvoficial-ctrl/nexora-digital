@@ -12,6 +12,15 @@ function matchesPayment(order,p){
     p.payment_method_id==='pix'&&p.currency_id==='BRL'&&
     (!order.payment_ref||String(p.id)===order.payment_ref);
 }
+function providerCents(value){
+  return typeof value==='number'&&Number.isFinite(value)&&value>=0&&Number.isSafeInteger(Math.round(value*100))
+    ?Math.round(value*100):null;
+}
+function providerFee(p){
+  if(!Array.isArray(p.fee_details))return null;
+  const values=p.fee_details.filter(fee=>fee.type==='mercadopago_fee').map(fee=>providerCents(fee.amount));
+  return values.length&&values.every(value=>value!==null)?values.reduce((a,b)=>a+b,0):null;
+}
 function terminalPayment(p){
   return ['cancelled','rejected','expired','refunded','charged_back'].includes(p.status);
 }
@@ -19,8 +28,8 @@ async function persistPayment(env,order,p,checkedAt){
   if(!matchesPayment(order,p))throw Error('payment mismatch');
   if(p.status==='approved'){
     if(!Number.isFinite(Date.parse(p.date_approved)))throw Error('approval date missing');
-    const r=await database(env,'rpc/nexora_record_pix_payment',{method:'POST',body:JSON.stringify({
-      p_order:order.id,p_reference:String(p.id),p_amount:Number(order.amount_cents),p_paid_at:p.date_approved
+    const r=await database(env,'rpc/nexora_record_pix_financial',{method:'POST',body:JSON.stringify({
+      p_order:order.id,p_reference:String(p.id),p_amount:Number(order.amount_cents),p_paid_at:p.date_approved,p_fee:providerFee(p),p_net:providerCents(p.transaction_details?.net_received_amount)
     })});
     if(!r.ok)throw Error('record sale failed');
     return;
@@ -95,6 +104,8 @@ async function paymentWebhook(request,env,url){
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function pix(request,env){const base='https://vmdnzgtbrqjvgnmpnajr.supabase.co';const key=env.SUPABASE_SERVICE_ROLE_KEY;const token=request.headers.get('Authorization');if(!token?.startsWith('Bearer ')||!key||!env.MP_ACCESS_TOKEN)return Response.json({error:'Não autorizado ou indisponível'},{status:401});const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:token}});if(!auth.ok)return Response.json({error:'Sessão inválida'},{status:401});const user=await auth.json();let b;try{b=await request.json()}catch{return Response.json({error:'Solicitação inválida'},{status:400})}if(!b||typeof b!=='object'||![undefined,'status','cancel'].includes(b.action))return Response.json({error:'Ação inválida'},{status:400});const cpf=String(b.cpf||'').replace(/\D/g,'');let valid=cpf.length===11&&!/^(\d)\1{10}$/.test(cpf);for(let n=9;n<=10&&valid;n++){let sum=0;for(let i=0;i<n;i++)sum+=Number(cpf[i])*(n+1-i);valid=(sum*10%11)%10===Number(cpf[n])}const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(id=>typeof id==='string'?id.toLowerCase():id))].sort():[];
 if(!uuid.test(b.orderId||'')||(!b.action&&(!valid||!ids.length||ids.length>20||!ids.every(x=>typeof x==='string'&&uuid.test(x))||!user.email)))return Response.json({error:'Dados inválidos'},{status:400});
+const couponCode=typeof b.coupon==='string'?b.coupon.trim().toUpperCase():'';
+if(!b.action&&couponCode&&!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(couponCode))return Response.json({error:'Formato de cupom inválido.'},{status:400});
 const db=(path,options)=>database(env,path,options);
 const cartKey=ids.join(',');
 const findPending=async()=>{
@@ -114,22 +125,28 @@ if(!order){
   if(items.length!==ids.length||items.some(x=>!Number.isSafeInteger(x.price_cents)||x.price_cents<=0))return Response.json({error:'Produto indisponível'},{status:400});
   const amount=items.reduce((sum,item)=>sum+item.price_cents,0);
   q=await db('nexora_orders',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({
-    id:b.orderId,user_id:user.id,items,amount_cents:amount,status:'pending',pix_cart_key:cartKey
+    id:b.orderId,user_id:user.id,items,amount_cents:amount,status:'pending',pix_cart_key:cartKey,coupon_code:couponCode||null
   })});
   if(q.ok)order=(await q.json())[0];
   else if(q.status===409)order=await findPending();
   else{
     const details=await q.json().catch(()=>null);
-    if(details?.message==='nexora_stock_unavailable')return Response.json({
-      error:'Um produto do carrinho ficou sem estoque. Volte ao carrinho e atualize os itens.'
-    },{status:409});
-    throw Error('order create failed');
+    const messages={
+      nexora_stock_unavailable:'Um produto do carrinho ficou sem estoque. Volte ao carrinho e atualize os itens.',
+      nexora_coupon_invalid:'Cupom inválido, pausado ou vencido.',
+      nexora_coupon_limit:'Este cupom atingiu o limite de utilizações.',
+      nexora_coupon_total:'Este cupom não pode ser aplicado ao valor do carrinho.'
+    };
+    if(!Object.hasOwn(messages,details?.message))throw Error('order create failed');
+    order=await findPending();
+    if(!order)return Response.json({error:messages[details.message]},{status:409});
   }
   if(!order)return Response.json({error:'Este pedido já foi iniciado. Tente novamente para consultar o Pix.'},{status:409});
 }
+if(order.status==='pending'&&!b.action&&(order.coupon_code||'')!==couponCode)return Response.json({error:'Já existe um Pix para este carrinho com outro desconto. Retome ou cancele o Pix existente antes de trocar o cupom.',orderId:order.id,couponConflict:true},{status:409});
 if(order.status!=='pending'){
   const status=order.status==='paid'||order.status==='delivered'?'approved':order.status;
-  return Response.json({orderId:order.id,status,amountCents:order.amount_cents},{headers:{'Cache-Control':'no-store'}});
+  return Response.json({orderId:order.id,status,amountCents:order.amount_cents,coupon:order.coupon_code,discountCents:order.discount_cents},{headers:{'Cache-Control':'no-store'}});
 }
 if(b.action&&!order.payment_ref)return Response.json({error:'Pix ainda não registrado. Volte à identificação para retomar a solicitação.'},{status:409});
 if(order.inventory_managed&&!order.payment_ref&&Date.now()-Date.parse(order.created_at)>30*60000){
@@ -153,5 +170,5 @@ if(b.action==='cancel'&&['pending','in_process','authorized','in_mediation'].inc
   if(!matchesPayment(order,p))throw Error('payment mismatch');
 }
 await persistPayment(env,order,p);
-const t=p.point_of_interaction?.transaction_data;return Response.json({orderId:order.id,status:p.status,statusDetail:p.status_detail,amountCents:order.amount_cents,items:order.items,serverTime:Date.now(),qrCode:t?.qr_code,qrImage:t?.qr_code_base64,expires:p.date_of_expiration},{headers:{'Cache-Control':'no-store'}})}
+const t=p.point_of_interaction?.transaction_data;return Response.json({orderId:order.id,status:p.status,statusDetail:p.status_detail,amountCents:order.amount_cents,coupon:order.coupon_code,discountCents:order.discount_cents,items:order.items,serverTime:Date.now(),qrCode:t?.qr_code,qrImage:t?.qr_code_base64,expires:p.date_of_expiration},{headers:{'Cache-Control':'no-store'}})}
 export default {scheduled(_event,env,ctx){ctx.waitUntil(reconcilePayments(env))},async fetch(request,env){const url=new URL(request.url);if(url.pathname==='/api/payment/webhook'){try{return await paymentWebhook(request,env,url)}catch{return new Response(null,{status:503})}}if(url.pathname==='/api/payment/pix'&&request.method==='POST'){try{return await pix(request,env)}catch{return Response.json({error:'Pagamento temporariamente indisponível'},{status:503})}}if(url.pathname==='/api/payment/config'){if(request.method!=='GET')return new Response(null,{status:405});let verified=false,validationStatus='not_configured';if(env.MP_ACCESS_TOKEN){try{const r=await fetch('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+env.MP_ACCESS_TOKEN}});verified=r.ok;validationStatus=r.status;await r.body?.cancel()}catch{validationStatus='connection_error'}}let databaseVerified=false,databaseStatus='not_configured';if(env.SUPABASE_SERVICE_ROLE_KEY){try{const k=env.SUPABASE_SERVICE_ROLE_KEY;const headers={apikey:k};if(!k.startsWith('sb_secret_'))headers.Authorization='Bearer '+k;const db=await fetch('https://vmdnzgtbrqjvgnmpnajr.supabase.co/rest/v1/nexora_orders?select=id&limit=0',{headers});databaseVerified=db.ok;databaseStatus=db.status;await db.body?.cancel()}catch{databaseStatus='connection_error'}}return Response.json({configured:Boolean(env.MP_ACCESS_TOKEN),verified,validationStatus,databaseVerified,databaseStatus,checkoutAvailable:false},{headers:{'Cache-Control':'no-store'}})}if(url.pathname.startsWith('/api/'))return Response.json({error:'Endpoint indisponível'},{status:404});return env.ASSETS.fetch(request)}};
