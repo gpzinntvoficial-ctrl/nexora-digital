@@ -224,8 +224,8 @@ async function testMail(request,env){
  if(!auth.ok)return reply({error:'Sessão inválida'},401);
  const user=await auth.json();
  if(!UUID.test(user.id)||!user.email_confirmed_at)return reply({error:'Não autorizado'},403);
- const role=await database(env,'nexora_admin_accounts?select=user_id&user_id=eq.'+user.id);
- if(!role.ok||!(await role.json()).length)return reply({error:'Acesso administrativo necessário'},403);
+ const role=await fetch(SUPABASE+'/rest/v1/nexora_admin_accounts?select=user_id&user_id=eq.'+user.id,{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:token}});
+ if(!role.ok)return reply({error:'Falha ao verificar permissões administrativas (HTTP '+role.status+')'},503);const roles=await role.json();if(!Array.isArray(roles)||!roles.some(row=>row.user_id===user.id))return reply({error:'Acesso administrativo necessário'},403);
  if(!env.BREVO_API_KEY||!env.BREVO_SENDER_EMAIL)return reply({error:'Brevo não configurado'},503);
  const res=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',signal:AbortSignal.timeout(12000),headers:{accept:'application/json','content-type':'application/json','api-key':env.BREVO_API_KEY},body:JSON.stringify({sender:{email:env.BREVO_SENDER_EMAIL,name:'Nexora Digital'},to:[{email:env.BREVO_SENDER_EMAIL}],subject:'Nexora Digital — teste de e-mail',textContent:'Teste da integração Brevo. Nenhuma compra ou cobrança foi criada.',tags:['nexora-test'],headers:{idempotencyKey:'nexora-test-'+Math.floor(Date.now()/60000)}})});
  const data=await res.json().catch(()=>({}));
