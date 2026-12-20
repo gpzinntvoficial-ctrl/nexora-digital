@@ -181,7 +181,7 @@
     </section>
     <section data-view="marketing" class="postDesk marketingDesk" hidden>
   <div class="postKpis"><div class="sheet"><span>Cupons ativos</span><strong id="campaignActive">—</strong></div><div class="sheet"><span>Compras confirmadas com cupom</span><strong id="campaignPaid">—</strong></div><div class="sheet"><span>Descontos concedidos</span><strong id="campaignDiscount">—</strong></div></div>
-  <div class="sheet"><div class="line5"><h2>Desempenho das campanhas</h2><button data-go="coupons" class="primary">Gerenciar campanhas e cupons</button></div><p>Valores registrados em pedidos pagos ou entregues; reservas pendentes não entram neste relatório.</p><div id="marketingRows" aria-live="polite"></div></div><div class="sheet"><h2>Procura por produtos esgotados</h2><p>Clientes aguardando reposição por opção de produto.</p><div id="restockDemand" aria-live="polite"></div></div>
+  <div class="sheet"><div class="line5"><h2>Desempenho das campanhas</h2><button data-go="coupons" class="primary">Gerenciar campanhas e cupons</button></div><p>Valores registrados em pedidos pagos ou entregues; reservas pendentes não entram neste relatório.</p><div id="marketingRows" aria-live="polite"></div></div><div class="sheet"><h2>Procura por produtos esgotados</h2><p>Clientes aguardando reposição por opção de produto.</p><div id="restockDemand" aria-live="polite"></div></div><div class="sheet"><h2>Programa de indicação</h2><div class="loyaltyAdmin"><div><small>Links criados</small><strong id="referralLinksTotal">—</strong></div><div><small>Indicações registradas</small><strong id="referralTotal">—</strong></div></div><p>Recompensas em créditos e cashback desativadas. Os totais representam cadastros atribuídos, não vendas.</p></div>
 </section><section data-view="post" hidden class="postDesk">
   <div class="postKpis"><div class="sheet"><span>Reembolsos em análise</span><strong id="postPending">—</strong></div><div class="sheet"><span>Opções com estoque baixo</span><strong id="postLow">—</strong></div><div class="sheet"><span>Pedidos confirmados · 30 dias</span><strong id="postConfirmed">—</strong></div></div>
   <div class="sheet"><div class="line5"><h2>Solicitações de reembolso</h2><select id="postRefundFilter" aria-label="Filtrar reembolsos"><option value="">Todas</option><option value="pending">Em análise</option><option value="approved_for_processing">Aprovadas para processamento</option><option value="rejected">Não aprovadas</option></select></div><div id="postRefundRows" aria-live="polite"></div></div>
@@ -415,14 +415,14 @@ window.setNexoraSlides=slides=>{
       <div class="activityNav" role="group" aria-label="Atividade da conta">
         <button type="button" data-profile-view="profilePurchases" aria-controls="profilePurchases" aria-pressed="true"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M7.5 4.5l9 5"/></svg> Compras<b id="purchaseCount" hidden></b></button>
         <button type="button" data-profile-view="profileSaved" aria-controls="profileSaved" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3.5 12C-2 5 7 0 12 6c5-6 14-1 8.5 6Z"/></svg> Favoritos<b id="savedCount" hidden></b></button>
-        <button type="button" data-profile-view="profileRatings" aria-controls="profileRatings" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3 6.8 7 .9-5.2 4.9L18 22l-6-3.6L6 22l1.2-7.4L2 9.7l7-.9Z"/></svg> Avaliações<b id="ratingCount" hidden></b></button><button type="button" data-profile-view="profileRestock" aria-controls="profileRestock" aria-pressed="false">Avisos de estoque</button>
+        <button type="button" data-profile-view="profileRatings" aria-controls="profileRatings" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3 6.8 7 .9-5.2 4.9L18 22l-6-3.6L6 22l1.2-7.4L2 9.7l7-.9Z"/></svg> Avaliações<b id="ratingCount" hidden></b></button><button type="button" data-profile-view="profileRestock" aria-controls="profileRestock" aria-pressed="false">Avisos de estoque</button><button type="button" data-profile-view="profileLoyalty" aria-controls="profileLoyalty" aria-pressed="false">Fidelidade</button>
       </div>
       <section id="profilePurchases" class="activitySection">
         <div class="jxHead"><h2>Minhas compras</h2><button id="profileChats" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> Abrir chat</button></div>
         <div id="profileOrders" aria-live="polite"></div>
       </section>
       <section id="profileSaved" class="activitySection" hidden><h2>Meus favoritos</h2><p id="savedStatus" role="status"></p><div id="profileFavorites" aria-live="polite"></div></section>
-      <section id="profileRestock" class="activitySection" hidden><h2>Avisos de estoque</h2><p>Receba um aviso aqui na loja quando um produto voltar. Você pode cancelar a qualquer momento.</p><div id="profileRestockRows" aria-live="polite"></div></section><section id="profileRatings" class="activitySection" hidden><h2>Avaliações recebidas</h2><div id="profileReviews" aria-live="polite"></div></section>
+      <section id="profileLoyalty" class="activitySection" hidden><h2>Fidelidade Nexora</h2><div class="loyaltyCards"><article class="loyaltyTile"><h3>Indique amigos</h3><p>Compartilhe seu link pessoal. A indicação é registrada quando um novo cliente confirma o código.</p><div class="loyaltyNumber"><strong id="referralCount">—</strong><small>Indicações registradas</small></div><label for="referralLink" id="referralLinkLabel" hidden>Seu link de convite</label><input id="referralLink" type="url" readonly hidden><button type="button" id="referralCopy" class="accentBtn" disabled>Gerar meu link</button><p id="referralCopyStatus" role="status"></p></article><article class="loyaltyTile"><h3>Recebeu um convite?</h3><p>Confirme o código em até 7 dias após criar sua conta e antes do primeiro pedido.</p><form id="referralClaim"><label for="referralCode">Código de indicação</label><input id="referralCode" maxlength="300" autocomplete="off" placeholder="Cole o código"><button type="submit" class="accentBtn" disabled>Confirmar indicação</button></form><p id="referralClaimStatus" role="status"></p></article><article class="loyaltyTile loyaltyWallet"><h3>Carteira de benefícios</h3><p>Cashback e créditos ainda não estão ativos. Nenhuma recompensa financeira é gerada nesta etapa.</p><h4>Histórico de créditos</h4><div id="loyaltyHistory" aria-live="polite"></div></article></div></section><section id="profileRestock" class="activitySection" hidden><h2>Avisos de estoque</h2><p>Receba um aviso aqui na loja quando um produto voltar. Você pode cancelar a qualquer momento.</p><div id="profileRestockRows" aria-live="polite"></div></section><section id="profileRatings" class="activitySection" hidden><h2>Avaliações recebidas</h2><div id="profileReviews" aria-live="polite"></div></section>
     </div>
   </section>
   <section id="purchaseChatPage" class="journeyBody" hidden aria-labelledby="chatTitle">
@@ -1284,8 +1284,74 @@ function selectProfileView(id){
   }
 }
 document.querySelectorAll('[data-profile-view]').forEach(button=>{
-  button.onclick=()=>{selectProfileView(button.dataset.profileView);if(button.dataset.profileView==='profileRestock')void loadRestockProfile(checkoutUser)};
+  button.onclick=()=>{selectProfileView(button.dataset.profileView);if(button.dataset.profileView==='profileRestock')void loadRestockProfile(checkoutUser);if(button.dataset.profileView==='profileLoyalty')void loadLoyalty(checkoutUser)};
 });
+const referralFormat=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function referralCandidate(){
+ const code=(new URL(location.href).searchParams.get('ref')||'').trim();
+ return referralFormat.test(code)?code.toLowerCase():'';
+}
+function referralShareLink(code){
+ const url=new URL(location.pathname,location.origin);url.searchParams.set('ref',code);url.hash='perfil';return url.href;
+}
+function clearInvite(){
+ const url=new URL(location.href);if(url.searchParams.has('ref')){url.searchParams.delete('ref');history.replaceState(null,'',url.pathname+url.search+url.hash)}
+}
+let loyaltyTicket=0;
+async function loadLoyalty(user){
+ if(!user)return;
+ const ticket=++loyaltyTicket,copy=el('referralCopy'),form=el('referralClaim'),apply=form.querySelector('button'),link=el('referralLink'),historyList=el('loyaltyHistory');
+ const valid=()=>stillViewingProfile(user)&&ticket===loyaltyTicket;
+ copy.disabled=true;apply.disabled=true;link.hidden=true;link.value='';el('referralLinkLabel').hidden=true;el('referralCount').textContent='—';el('referralCopyStatus').textContent='';el('referralClaimStatus').textContent='';form.hidden=false;el('referralCode').value=referralCandidate();historyList.textContent='Carregando…';
+ const [c,r,l]=await Promise.all([
+ sb.from('nexora_referral_codes').select('code,registered_count').eq('user_id',user).maybeSingle(),
+ sb.from('nexora_referrals').select('created_at').eq('user_id',user).maybeSingle(),
+ sb.from('nexora_loyalty_ledger').select('kind,amount_cents,created_at').eq('user_id',user).order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(!valid())return;
+ let code=c.data?.code;
+ if(c.error){el('referralCopyStatus').textContent='Não foi possível carregar seu convite.'}else{
+ el('referralCount').textContent=String(c.data?.registered_count||0);copy.disabled=false;copy.textContent=code?'Copiar link':'Gerar meu link';
+ if(code){link.hidden=false;el('referralLinkLabel').hidden=false;link.value=referralShareLink(code)}
+ copy.onclick=async()=>{
+ if(!valid()||copy.disabled)return;copy.disabled=true;
+ try{
+ if(!code){
+ const created=await sb.from('nexora_referral_codes').insert({user_id:user}).select('code,registered_count').single();
+ if(!valid())return;
+ if(created.error){if(created.error.code==='23505'){void loadLoyalty(user);return}throw created.error}
+ code=created.data.code;el('referralCount').textContent=String(created.data.registered_count);link.value=referralShareLink(code);link.hidden=false;el('referralLinkLabel').hidden=false;copy.textContent='Copiar link';
+ el('referralCopyStatus').textContent='Link criado. Toque em Copiar link para compartilhar.';return;
+ }
+ try{await navigator.clipboard.writeText(link.value);el('referralCopyStatus').textContent='Link copiado.'}
+ catch{link.focus();link.select();el('referralCopyStatus').textContent='Selecione e copie o link.'}
+ }catch{if(valid())el('referralCopyStatus').textContent='Não foi possível criar o link.'}
+ finally{if(valid())copy.disabled=false}
+ };
+ }
+ if(r.error){el('referralClaimStatus').textContent='Não foi possível consultar a indicação.'}
+ else if(r.data){form.hidden=true;el('referralClaimStatus').textContent='Indicação registrada nesta conta.';clearInvite()}
+ else{
+ apply.disabled=false;
+ form.onsubmit=async e=>{
+ e.preventDefault();if(!valid()||apply.disabled)return;
+ const input=el('referralCode').value.trim();let candidate=input;
+ try{const u=new URL(input);candidate=u.origin===location.origin?u.searchParams.get('ref')||'':''}catch{}
+ if(!referralFormat.test(candidate)){el('referralClaimStatus').textContent='Código inválido. Confira o convite.';return}
+ apply.disabled=true;
+ try{
+ const result=await sb.from('nexora_referrals').insert({code:candidate.toLowerCase()});
+ if(!valid())return;
+ if(result.error){const message=result.error.message||'';el('referralClaimStatus').textContent=message.includes('ineligible')?'Não é possível registrar: conta fora do prazo, pedido já criado ou indicação existente.':message.includes('invalid')?'Código inválido ou pertence à sua própria conta.':'Não foi possível confirmar a indicação.';return}
+ form.hidden=true;el('referralClaimStatus').textContent='Indicação registrada com sucesso.';clearInvite();
+ }finally{if(valid())apply.disabled=false}
+ };
+ }
+ historyList.replaceChildren();
+ if(l.error)historyList.textContent='Não foi possível carregar o histórico.';
+ else if(!l.data.length)historyList.textContent='Nenhum crédito registrado.';
+ else for(const entry of l.data){const row=node('div');row.className='restockEntry';row.append(node('span',({cashback:'Cashback',referral:'Indicação',spend:'Uso de crédito',cashback_reversal:'Estorno de cashback',referral_reversal:'Estorno de indicação',spend_reversal:'Estorno de uso'})[entry.kind]||'Movimentação'),node('small',new Date(entry.created_at).toLocaleDateString('pt-BR')),node('strong',money(entry.amount_cents)));historyList.append(row)}
+}
 function showProfileEmpty(container,message){
   const state=node('p',message);container.replaceChildren(state);
 }
@@ -1337,8 +1403,8 @@ el('profileNav').onclick=async()=>{
   el('profileInitial').textContent=(name||u.email||'N').trim().charAt(0).toLocaleUpperCase('pt-BR');
   el('profileStatus').textContent='';el('avatarForm').reset();syncAvatarSelection();el('avatarStatus').textContent='';
   el('profileAvatar').hidden=true;el('profileAvatar').removeAttribute('src');
-  selectProfileView('profilePurchases');
-  el('profilePage').hidden=false;document.body.classList.add('profilePage');window.scrollTo(0,0);
+  const invite=referralCandidate();selectProfileView(invite?'profileLoyalty':'profilePurchases');
+  el('profilePage').hidden=false;document.body.classList.add('profilePage');window.scrollTo(0,0);if(invite)void loadLoyalty(u.id);
   await Promise.allSettled([loadAvatar(u.id),loadFavorites(u.id),loadProfilePurchases(u.id)]);
 };
 el('profileForm').onsubmit=async e=>{
@@ -2237,13 +2303,15 @@ function campaignStatus(row){
   return 'Ativo';
 }
 async function loadMarketing(){
-  const target=el('marketingRows');target.replaceChildren(blank('Consultando campanhas…'));el('restockDemand').replaceChildren(blank('Consultando procura…'));
+  const target=el('marketingRows');target.replaceChildren(blank('Consultando campanhas…'));el('restockDemand').replaceChildren(blank('Consultando procura…'));putText('referralLinksTotal','—');putText('referralTotal','—');
   return deskRead('marketing',valid=>Promise.all([
     batches(()=>sb.from('nexora_coupons').select('code,mode,value,starts_at,expires_at,first_purchase_only,show_in_store,max_uses,used_count,active').order('code'),valid),
     batches(()=>sb.from('nexora_orders').select('id,coupon_code,status,discount_cents,amount_cents').not('coupon_code','is',null).in('status',['paid','delivered']).order('id'),valid),
     batches(()=>sb.from('nexora_restock_watches').select('promotion_id').is('notified_at',null).order('promotion_id').order('user_id'),valid),
-    batches(()=>sb.from('nexora_promotions').select('id,title,parent_id,stock,option_label').eq('kind','ad').order('id'),valid)
-  ]),([coupons,orders,watches,products])=>{
+    batches(()=>sb.from('nexora_promotions').select('id,title,parent_id,stock,option_label').eq('kind','ad').order('id'),valid),
+    batches(()=>sb.from('nexora_referral_codes').select('registered_count').order('user_id'),valid)
+  ]),([coupons,orders,watches,products,codes])=>{
+    putText('referralLinksTotal',codes.length);putText('referralTotal',codes.reduce((n,c)=>n+Number(c.registered_count||0),0));
     const demand=new Map(),byId=new Map(products.map(p=>[p.id,p]));for(const w of watches)demand.set(w.promotion_id,(demand.get(w.promotion_id)||0)+1);
     createTable(el('restockDemand'),['Produto / opção','Estoque','Interessados'],[...demand].sort((a,b)=>b[1]-a[1]).map(([id,n])=>{const p=byId.get(id);return [p?.parent_id?(byId.get(p.parent_id)?.title||'Produto')+' · '+p.title:(p?.title||'Produto indisponível')+(p?.option_label?' · '+p.option_label:''),p?.stock??'—',n]}),'Nenhum cliente aguardando reposição.');
     const totals=new Map();
@@ -3730,5 +3798,5 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 </style><style>.flashCampaigns{margin:20px 0;padding:20px;border:1px solid #605580;border-radius:18px;background:linear-gradient(100deg,rgba(105,75,180,.18),rgba(30,135,112,.13))}.flashCampaigns[hidden]{display:none}.flashCampaigns h2{font-size:21px;margin:0 0 12px}.flashCampaigns #flashCampaignList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.flashCampaign{border:1px solid #65607d;border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:12px;justify-content:space-between}.flashCampaign[hidden]{display:none}.flashCampaign strong{font-size:22px}.flashCampaign p{margin:5px 0;font-size:13px}.flashActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.flashActions time{font-variant-numeric:tabular-nums;font-weight:700;color:inherit}.flashActions button{background:#59dcb4;color:#10221b;padding:9px 13px;border-radius:10px}.flashCampaigns #flashStatus:empty{display:none}.flashCampaigns #flashStatus{font-size:13px;margin-bottom:0}.campaignCheck{display:flex!important;gap:9px;align-items:center;font-size:13px;line-height:1.45;margin-top:12px}.campaignCheck[hidden]{display:none!important}.campaignCheck input{width:auto!important;flex:none;accent-color:#6de1ba}.marketingDesk .line5{flex-wrap:wrap}@media(max-width:500px){.flashCampaigns{padding:12px}}</style><style>
 #restockButton{width:100%;margin-top:8px}#restockStatus{font-size:.85rem;line-height:1.45;margin:6px 0}.choiceButton[data-soldout="true"]{opacity:.72}.choiceButton[data-soldout="true"][aria-pressed="true"]{opacity:1}
 .restockEntry{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--stroke,#ffffff22);flex-wrap:wrap}.restockEntry>div{flex:1 1 180px;display:grid;gap:5px}.restockEntry small{opacity:.8}.restockEntry button{min-height:36px}.activityNav{flex-wrap:wrap}#restockBell{padding:10px 0;border-bottom:1px solid #ffffff25}#restockBell h3{font-size:.85rem;margin:0 0 8px}#restockBellRows{max-height:40vh;overflow:auto}
-</style><link rel="stylesheet" href="/vitrine.css">
+</style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><link rel="stylesheet" href="/vitrine.css">
 </html>
