@@ -101,7 +101,7 @@ if(!deep||location.hash.startsWith('#anuncio/')){
     <button data-admin-tab="sales"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg> Pedidos<strong id="adminOrderCount" hidden></strong></button>
     <button data-admin-tab="ads"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M7.5 4.5l9 5"/></svg> Produtos</button>
     <button data-admin-tab="clients"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5"/></svg> Clientes</button>
-    <button data-admin-tab="support"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> Suporte</button>
+    <button data-admin-tab="support"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> Atendimento <strong id="deskQuestionBadge" hidden></strong></button>
     <button data-admin-tab="post"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM8 3v4m8-4v4m-8 7 3 3 5-6"/></svg> Pós-venda</button><button data-admin-tab="finance"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11m8 9V4m8 16V8"/></svg> Financeiro</button>
     <small>Minha loja</small>
     <button data-admin-tab="marketing"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l14-6v16L3 14zM17 9h3v6h-3M6 15l2 6"/></svg> Marketing</button><button data-admin-tab="coupons"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6ZM14 5v2m0 4v2m0 4v2"/></svg> Cupons</button>
@@ -209,12 +209,19 @@ if(!deep||location.hash.startsWith('#anuncio/')){
       <div id="couponList" aria-live="polite"></div>
     </section>
     <section id="adminSupport" data-view="support" hidden>
-      <div class="tabs5"><button id="purchaseInbox" aria-pressed="true">Compras <b id="supportPendingCount">—</b></button><button id="generalInbox" aria-pressed="false">Conversas gerais</button></div>
+      <div class="supportHub" role="group" aria-label="Tipos de atendimento">
+<button type="button" id="purchaseInbox" aria-pressed="true"><span class="hubIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 7h14l2 14H3L5 7Z M8 8V6a4 4 0 0 1 8 0v2"/></svg></span><span><strong>Chat de compras</strong><small><b id="supportPendingCount">—</b> aguardando entrega · <b id="supportUnreadCount">—</b> mensagens não lidas</small></span></button>
+<button type="button" id="questionsInbox" aria-pressed="false"><span class="hubIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z M10 8a2 2 0 1 1 3 2c-1 .5-1 1-1 2 M12 15h.01"/></svg></span><span><strong>Perguntas dos anúncios</strong><small><b id="questionPendingCount">—</b> sem resposta</small></span></button>
+<button type="button" id="generalInbox" aria-pressed="false"><span class="hubIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v4a3 3 0 0 1-3 3h-3 M3 12h4v6H5a2 2 0 0 1-2-2v-4 M21 12h-4v6h2"/></svg></span><span><strong>Suporte geral</strong><small><b id="generalOpenCount">—</b> chamados abertos</small></span></button></div>
       <div id="purchaseBox" class="sheet">
         <p id="supportPendingSummary"></p>
         <div class="tools"><label class="find"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input id="supportSearch" type="search" aria-label="ID do pedido" placeholder="ID completo do pedido"></label><button id="supportReload">Atualizar pedidos</button></div>
         <p id="supportStatus" role="status"></p><div id="supportOrders"></div><button id="supportMore" hidden>Carregar mais pedidos</button>
       </div>
+      <div id="adminQuestionsBox" class="sheet" hidden>
+<div class="questionDeskHeading"><div><h2>Perguntas dos anúncios</h2><p>Responda às dúvidas dos clientes. A resposta aparece publicamente no anúncio.</p></div><button type="button" id="adminQuestionsReload">Atualizar perguntas</button></div>
+<div class="tools"><label>Exibir <select id="adminQuestionsFilter" aria-label="Filtrar perguntas"><option value="pending">Aguardando resposta</option><option value="all">Todas as perguntas</option><option value="answered">Respondidas</option></select></label></div>
+<p id="adminQuestionsStatus" role="status"></p><div id="adminQuestionsRows" aria-live="polite"></div><button type="button" id="adminQuestionsMore" hidden>Carregar mais perguntas</button></div>
       <div id="nxHelpAdmin" class="sheet" hidden>
         <div class="inbox"><div><button id="nxHelpAdminReload"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v6h-6m6 0a8.4 8.4 0 0 0-16-1M4 20v-6h6m-6 0a8.4 8.4 0 0 0 16 1"/></svg> Atualizar conversas</button><div id="nxHelpAdminList"></div></div>
           <section id="nxHelpAdminConversation" hidden><h2 id="nxHelpAdminTitle"></h2><div id="nxHelpAdminThread"></div>
@@ -1680,7 +1687,7 @@ el('promoForm').addEventListener('input',()=>{el('nxAdPreview').hidden=true});
 function resetPromo(){el('nxAdPreview').hidden=true;el('promoChoiceRows').replaceChildren();editPhotos();editing=null;originalStock=null;existingImage='';el('promoForm').reset();el('promoEditorTitle').textContent=adminTab==='ads'?'Novo produto':'Novo banner';el('promoSave').textContent='Salvar e publicar';el('promoPreview').hidden=true;el('promoPreview').removeAttribute('src');el('promoKind').value=adminTab==='ads'?'ad':'banner';setPromoInventory(adminTab==='ads',false);nxPromoTopics()}
 // Nexora Digital • Administração
 const deskRoot=el('adminPanel');
-const deskTitles={marketing:'Marketing',post:'Pós-venda',overview:'Visão geral',sales:'Pedidos',ads:'Produtos',clients:'Clientes',support:'Suporte',finance:'Financeiro',coupons:'Cupons',banner:'Vitrine',team:'Equipe'};
+const deskTitles={marketing:'Marketing',post:'Pós-venda',overview:'Visão geral',sales:'Pedidos',ads:'Produtos',clients:'Clientes',support:'Central de atendimento',finance:'Financeiro',coupons:'Cupons',banner:'Vitrine',team:'Equipe'};
 const newLabels={ads:'Novo produto',banner:'Novo banner',coupons:'Novo cupom',overview:'Novo produto'};
 let adminTab='overview', recentTab='sales', inbox='purchase', deskSession=0, orderPage=0, clientPage=0;
 let deskOrders=[], deskProducts=[], deskTickets=[], deskSales=[], deskCatalog=[], deskCoupons=[];
@@ -1720,7 +1727,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!el('shade').hidd
 matchMedia('(max-width: 850px)').addEventListener('change',()=>setMenu(false));
 function adminTabFromUrl(){const key=location.hash.split('/')[1];return Object.hasOwn(deskTitles,key)?key:'overview'}
 function leaveAdmin(){
-  ++deskSession;++supportSequence;jobs.clear();errors.clear();loaded.clear();setMenu(false);closeEditors();clearInbox?.();
+  ++deskSession;++supportSequence;jobs.clear();errors.clear();loaded.clear();setMenu(false);closeEditors();clearInbox?.();clearSupportQuestions();
   if(supportChat){supportChat=false;closePurchaseChat()}
   for(const id of ['revToday','salesNow','monthQty','revMonth','productCount','stockNote','periodTotal','periodQty','revNet','revFees','revCount','monthGross'])putText(id,'—');
   el('revChart').replaceChildren();putText('revLive','');putText('nxAdminOwnerStatus','');
@@ -1760,7 +1767,7 @@ function selectAdminTab(tab){
   el('promoFilter').lastElementChild.hidden=tab==='banner';
   if(tab==='finance')el('plotSlot').append(el('plotCard'));
   if(tab==='overview')deskRoot.querySelector('.dashMain').prepend(el('plotCard'));
-  window.scrollTo(0,0);reloadDesk()
+  window.scrollTo(0,0);reloadDesk();void refreshSupportCounts()
 }
 deskRoot.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>selectAdminTab(b.dataset.adminTab));
 deskRoot.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>selectAdminTab(b.dataset.go));
@@ -1956,17 +1963,17 @@ function readTickets(){
 function drawNotices(){
   if(!allowed())return;
   const paid=orderActivity?.count,list=el('notices');list.replaceChildren();
-  for(const [title,qty,tab,icon] of [['Aguardando entrega',paid,'sales','sales'],['Produtos esgotados',deskStats.out,'ads','ads'],['Estoque baixo',deskStats.low,'finance','post'],['Chamados abertos',deskStats.tickets,'support','support']]){
+  for(const [title,qty,tab,icon,section] of [['Aguardando entrega',paid,'sales','sales'],['Produtos esgotados',deskStats.out,'ads','ads'],['Estoque baixo',deskStats.low,'finance','post'],['Chamados abertos',deskStats.tickets,'support','support'],['Perguntas sem resposta',supportCounts.questions,'support','support','questions'],['Mensagens de compras não lidas',supportCounts.unread,'support','support','purchase']]){
     const b=action('',()=>{
       selectAdminTab(tab);
       if(tab==='sales'){el('orderStatus').value='paid';el('orderSearch').value='';orderPage=0}
       if(tab==='ads'){el('promoFilter').value='empty';el('promoSearch').value=''}
-      if(tab==='support')switchInbox('general')
+      if(tab==='support')switchInbox(section||'general')
     },'notice5');
     const mark=ui('i','');mark.append(deskRoot.querySelector('[data-admin-tab="'+icon+'"] svg').cloneNode(true));
     b.append(mark,node('span',title),ui('b',qty?'hasCount':'',qty??'—'));list.append(b)
   }
-  el('bellDesk').querySelector('i').hidden=!paid&&!deskStats.out&&!deskStats.low&&!deskStats.tickets;
+  el('bellDesk').querySelector('i').hidden=!paid&&!deskStats.out&&!deskStats.low&&!deskStats.tickets&&!supportCounts.questions&&!supportCounts.unread;
   if(el('noticeCopy')){
     const copy=el('noticeCopy');copy.replaceChildren();
     for(const row of list.children){const clone=row.cloneNode(true);clone.onclick=()=>row.click();copy.append(clone)}
@@ -1975,13 +1982,98 @@ function drawNotices(){
 el('bellDesk').onclick=()=>{
   const box=node('div');box.id='noticeCopy';showDialog('Notificações',box);drawNotices();void updateAdminOrders();readInventory();readTickets()
 };
+let questionListEpoch=0,questionOffset=0,supportCountEpoch=0,supportCountBusy=false;
+const supportCounts={questions:null,unread:null,general:null};
+function clearSupportQuestions(){
+ ++questionListEpoch;++supportCountEpoch;supportCountBusy=false;questionOffset=0;
+ supportCounts.questions=supportCounts.unread=supportCounts.general=null;
+ el('adminQuestionsRows').replaceChildren();el('adminQuestionsStatus').textContent='';el('adminQuestionsFilter').value='pending';
+ el('adminQuestionsMore').hidden=true;el('deskQuestionBadge').hidden=true;
+ for(const id of ['questionPendingCount','supportUnreadCount','generalOpenCount'])el(id).textContent='—';
+}
+function questionQuery(query,filter){
+ if(filter==='pending')return query.or('answer.is.null,answer.eq.');
+ if(filter==='answered')return query.not('answer','is',null).neq('answer','');
+ return query;
+}
+async function refreshSupportCounts(){
+ if(!allowed()||document.hidden||supportCountBusy)return;
+ const user=checkoutUser,epoch=++supportCountEpoch;supportCountBusy=true;
+ const valid=()=>epoch===supportCountEpoch&&user===checkoutUser&&allowed();
+ try{
+  const results=await Promise.allSettled([
+   questionQuery(sb.from('nexora_questions').select('id',{head:true,count:'exact'}),'pending'),
+   sb.from('nexora_alerts').select('id',{head:true,count:'exact'}).eq('user_id',user).eq('kind','message').eq('seen',false),
+   sb.from('nexora_help_tickets').select('id',{head:true,count:'exact'}).neq('status','closed')
+  ]);
+  if(!valid())return;
+  for(const [i,key,id] of [[0,'questions','questionPendingCount'],[1,'unread','supportUnreadCount'],[2,'general','generalOpenCount']]){
+   const r=results[i].status==='fulfilled'?results[i].value:null;
+   supportCounts[key]=r&&!r.error&&Number.isInteger(r.count)?r.count:null;
+   el(id).textContent=supportCounts[key]??'—';
+  }
+  const badge=el('deskQuestionBadge'),pending=supportCounts.questions;
+  badge.hidden=!pending;badge.textContent=String(pending||0);
+  deskStats.tickets=supportCounts.general;drawNotices();
+ }finally{if(epoch===supportCountEpoch)supportCountBusy=false}
+}
+async function loadAdminQuestions(append=false){
+ if(!allowed()||adminTab!=='support'||inbox!=='questions')return;
+ const user=checkoutUser,epoch=++questionListEpoch,filter=el('adminQuestionsFilter').value;
+ const valid=()=>epoch===questionListEpoch&&user===checkoutUser&&allowed()&&adminTab==='support'&&inbox==='questions';
+ const list=el('adminQuestionsRows'),hint=el('adminQuestionsStatus'),more=el('adminQuestionsMore');
+ if(!append){questionOffset=0;list.replaceChildren()}
+ more.hidden=true;hint.textContent='Buscando perguntas…';
+ try{
+  const rows=await bounded(questionQuery(sb.from('nexora_questions').select('id,promotion_id,question,answer,created_at'),filter).order('created_at',{ascending:false}).order('id').range(questionOffset,questionOffset+19));
+  if(!valid())return;
+  const ids=[...new Set(rows.map(q=>q.promotion_id))],titles=new Map();
+  if(ids.length){
+   try{const products=await bounded(sb.from('nexora_promotions').select('id,title').in('id',ids));
+   products.forEach(p=>titles.set(String(p.id),p.title))}catch{}
+  }
+  if(!valid())return;
+  if(!append&&!rows.length)list.append(blank(filter==='pending'?'Nenhuma pergunta aguardando resposta.':'Nenhuma pergunta encontrada.'));
+  for(const q of rows){
+   const card=ui('article','adminQuestionCard'),answered=!!String(q.answer||'').trim();
+   const top=ui('div','adminQuestionTop'),state=ui('span',answered?'questionDone':'questionPending',answered?'Respondida':'Sem resposta');
+   top.append(node('strong',titles.get(String(q.promotion_id))||'Anúncio #'+q.promotion_id),state);
+   card.append(top,node('small',prettyDate(q.created_at,true)),ui('p','adminQuestionText',q.question));
+   const f=node('form'),label=node('label','Sua resposta'),input=node('textarea'),b=node('button',answered?'Salvar alteração':'Enviar resposta'),status=node('p');
+   status.setAttribute('role','status');input.required=true;input.maxLength=2000;input.value=q.answer||'';input.placeholder='Escreva uma resposta pública…';label.append(input);b.type='submit';b.className='primary';f.append(label,b,status);
+   f.onsubmit=async e=>{
+    e.preventDefault();const answer=input.value.trim(),canReply=()=>user===checkoutUser&&allowed()&&adminTab==='support'&&inbox==='questions'&&card.isConnected;if(!canReply()||b.disabled||!answer)return;
+    b.disabled=true;status.textContent='Enviando…';
+    try{
+     const result=await sb.from('nexora_questions').update({answer}).eq('id',q.id).select('id').single();
+     if(!canReply())return;
+     if(result.error||!result.data)throw Error('Não foi possível salvar a resposta.');
+     state.className='questionDone';state.textContent='Respondida';b.textContent='Salvar alteração';status.textContent='Resposta publicada no anúncio.';
+     void refreshSupportCounts();
+    }catch{if(canReply())status.textContent='Não foi possível salvar. Tente novamente.'}
+    finally{b.disabled=false}
+   };
+   card.append(f);list.append(card);
+  }
+  questionOffset+=rows.length;more.hidden=rows.length<20;hint.textContent='';
+ }catch{if(valid())hint.textContent='Não foi possível carregar perguntas. Use Atualizar perguntas.'}
+}
 function switchInbox(which){
-  inbox=which;const general=which==='general';el('nxHelpAdmin').hidden=!general;el('purchaseBox').hidden=general;
-  el('purchaseInbox').setAttribute('aria-pressed',String(!general));el('generalInbox').setAttribute('aria-pressed',String(general));
-  if(general)void loadInbox();else void loadSupport()
+ if(!allowed()||!['purchase','questions','general'].includes(which))return;
+ ++questionListEpoch;inbox=which;
+ el('nxHelpAdmin').hidden=which!=='general';el('purchaseBox').hidden=which!=='purchase';el('adminQuestionsBox').hidden=which!=='questions';
+ for(const [id,key] of [['purchaseInbox','purchase'],['questionsInbox','questions'],['generalInbox','general']])el(id).setAttribute('aria-pressed',String(which===key));
+ if(which==='general')void loadInbox();else if(which==='questions')void loadAdminQuestions();else void loadSupport();
+ void refreshSupportCounts()
 }
 el('purchaseInbox').onclick=()=>switchInbox('purchase');
+el('questionsInbox').onclick=()=>switchInbox('questions');
 el('generalInbox').onclick=()=>switchInbox('general');
+el('adminQuestionsReload').onclick=()=>{void loadAdminQuestions();void refreshSupportCounts()};
+el('adminQuestionsFilter').onchange=()=>loadAdminQuestions();
+el('adminQuestionsMore').onclick=()=>loadAdminQuestions(true);
+setInterval(()=>void refreshSupportCounts(),30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshSupportCounts()});
 const orderLabels={paid:'Pago',pending:'Pendente',delivered:'Entregue',expired:'Expirado',cancelled:'Cancelado',canceled:'Cancelado',refunded:'Reembolsado',rejected:'Recusado',charged_back:'Estornado',approved:'Aprovado',created:'Criado'};
 const orderTitle=o=>(Array.isArray(o.items)?o.items:[]).map(x=>x.title).filter(Boolean).join(', ')||'Pedido';
 function readOrders(recent){
@@ -4072,4 +4164,29 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 #store #nxAccountPending .nxAccountSpinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:nxAccountSpin .8s linear infinite}
 @keyframes nxAccountSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#store #nxAccountPending .nxAccountSpinner{animation:none}}
 @media(max-width:650px){#store #nxAccountPending{width:35px;height:37px;flex-basis:35px;margin-left:2px}}
+</style><style>
+#adminPanel .supportHub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+#adminPanel .supportHub>button{display:flex;align-items:center;gap:12px;text-align:left;padding:15px 12px;min-width:0;min-height:92px;border:1px solid var(--stroke,#393747);border-radius:14px;background:var(--surface,#1a1925)}
+#adminPanel .supportHub>button[aria-pressed=true]{border-color:#9274ed;background:#8966de20;box-shadow:inset 0 -3px #9d7cff}
+#adminPanel .supportHub .hubIcon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#9475f326;color:inherit;flex:none}
+#adminPanel .supportHub svg{width:22px;height:22px}
+#adminPanel .supportHub strong,#adminPanel .supportHub small{display:block;overflow-wrap:anywhere}
+#adminPanel .supportHub small{margin-top:5px;opacity:.85;font-size:12px;line-height:1.45;font-weight:400}
+#adminPanel .questionDeskHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#adminPanel .questionDeskHeading h2{margin:0 0 6px}
+#adminPanel .questionDeskHeading p{margin:0}
+#adminPanel #adminQuestionsRows{display:grid;gap:12px}
+#adminPanel .adminQuestionCard{min-width:0;padding:16px;border:1px solid var(--stroke,#393747);border-radius:12px}
+#adminPanel .adminQuestionTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#adminPanel .adminQuestionTop strong,#adminPanel .adminQuestionText{overflow-wrap:anywhere;white-space:pre-wrap}
+#adminPanel .adminQuestionCard small{display:block;margin-top:4px;opacity:.8}
+#adminPanel .adminQuestionCard form{display:grid;gap:8px}
+#adminPanel .adminQuestionCard textarea{display:block;width:100%;min-height:86px;margin-top:5px;resize:vertical}
+#adminPanel .adminQuestionCard button{justify-self:start}
+#adminPanel .adminQuestionCard form p{margin:0}
+#adminPanel .questionPending,#adminPanel .questionDone{padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700}
+#adminPanel .questionPending{background:#c9862b30;color:inherit;border:1px solid #c9862b70}
+#adminPanel .questionDone{background:#46c99020;color:inherit;border:1px solid #46c99070}
+#adminPanel #deskQuestionBadge{margin-left:auto;font-size:11px}
+@media(max-width:1000px){#adminPanel .supportHub{grid-template-columns:1fr}#adminPanel .supportHub>button{min-height:64px}}
 </style></html>
