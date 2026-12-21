@@ -615,12 +615,12 @@ async function refresh(){
     if(!roleError&&role===null&&!recovering)customerHelpId=user.id;
   }
   if(el('adminBadge').hidden&&!deskRoot.hidden)leaveAdmin();display(user);void updateAdminOrders();await loadPromos();restoreBasket();if(location.hash.startsWith('#anuncio/'))restoreProductRoute();if(loggedIn&&checkoutAfterLogin){checkoutAfterLogin=false;openRealCart();el('realCheckout').click()}restoreAccountRoute();if(location.hash==='#admin'||location.hash.startsWith('#admin/')){if(!el('adminBadge').hidden)await openAdmin()}else if(location.hash==='#carrinho'||location.hash==='#carrinho/identificacao'){restoreCartRoute()}}
-el('registerBtn').onclick=()=>setMode('register');el('forgotBtn').onclick=()=>setMode('forgot');el('backBtn').onclick=async()=>{if(recovering){await sb.auth.signOut();recovering=false}setMode('login')};document.querySelectorAll('.eyeToggle').forEach(b=>b.onclick=()=>{const i=el(b.dataset.target),show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');b.querySelector('.eyeSlash').style.display=show?'':'none'});
+el('registerBtn').onclick=()=>setMode('register');el('forgotBtn').onclick=()=>setMode('forgot');el('backBtn').onclick=()=>run(async()=>{if(recovering){check(await sb.auth.signOut());recovering=false}setMode('login')});document.querySelectorAll('.eyeToggle').forEach(b=>b.onclick=()=>{const i=el(b.dataset.target),show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');b.querySelector('.eyeSlash').style.display=show?'':'none'});
 async function run(fn){if(busy)return;busy=true;el('authForm').setAttribute('aria-busy','true');const controls=[el('guestBack'),...el('authForm').querySelectorAll('button')];controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){msg(({invalid_credentials:'E-mail ou senha incorretos.',email_not_confirmed:'Confirme seu e-mail antes de entrar.',otp_expired:'Código inválido ou expirado. Solicite outro.',over_email_send_rate_limit:'Aguarde um pouco antes de solicitar outro código.'})[e.code]||e.message||'Não foi possível concluir. Tente novamente.')}finally{busy=false;el('authForm').removeAttribute('aria-busy');controls.forEach(b=>b.disabled=false)}}
 function check(r){if(r.error)throw r.error;return r.data}
 el('authForm').onsubmit=e=>{e.preventDefault();run(async()=>{const email=el('authEmail').value.trim(),password=el('authPass').value,token=el('authCode').value.replace(/\s/g,'');if(['register','newpass'].includes(mode)&&password!==el('authConfirm').value)throw Error('As senhas não coincidem.');if(mode==='login'){const result=await sb.auth.signInWithPassword({email,password});if(result.error?.code==='email_not_confirmed'){setMode('verify');msg('Confirme seu e-mail ou solicite um novo código.');return}check(result);await refresh()}else if(mode==='register'){const d=check(await sb.auth.signUp({email,password}));if(d.session){await sb.auth.signOut();throw Error('A confirmação de e-mail precisa estar habilitada no servidor.')}setMode('verify');msg('Confira sua caixa de entrada e spam.')}else if(mode==='verify'){if(!/^\d{6}$/.test(token))throw Error('Digite os seis números do código mais recente.');check(await sb.auth.verifyOtp({email,token,type:'email'}));await refresh()}else if(mode==='forgot'){check(await sb.auth.resetPasswordForEmail(email));setMode('recovercode');msg('Se a conta existir, confira seu e-mail.')}else if(mode==='recovercode'){recovering=true;try{check(await sb.auth.verifyOtp({email,token,type:'recovery'}))}catch(e){recovering=false;throw e}setMode('newpass');display(null)}else if(mode==='newpass'){check(await sb.auth.updateUser({password}));await sb.auth.signOut();recovering=false;setMode('login');msg('Senha alterada. Entre com a nova senha.')}})};
 el('resendBtn').onclick=()=>run(async()=>{const email=el('authEmail').value.trim();if(!el('authEmail').checkValidity())throw Error('Informe um e-mail válido.');check(mode==='verify'?await sb.auth.resend({type:'signup',email}):await sb.auth.resetPasswordForEmail(email));el('authCode').value='';msg('Novo código solicitado. Use somente o código do e-mail mais recente.')});
-function requestLogin(){loginRequested=true;setMode('login');el('store').hidden=true;el('auth').hidden=false;window.scrollTo(0,0)}el('guestBack').onclick=()=>{clearAccountRoute('#perfil');clearAccountRoute('#chat');checkoutAfterLogin=false;loginRequested=false;pendingBuy=null;recovering=false;display(null)};el('logoutBtn').onclick=()=>{if(!loggedIn){requestLogin();return}run(async()=>{check(await sb.auth.signOut());loginRequested=false;setMode('login');display(null)})};sb.auth.onAuthStateChange((event,session)=>{
+function requestLogin(){loginRequested=true;setMode('login');el('store').hidden=true;el('auth').hidden=false;window.scrollTo(0,0)}el('guestBack').onclick=()=>run(async()=>{if(recovering)check(await sb.auth.signOut());clearAccountRoute('#perfil');clearAccountRoute('#chat');checkoutAfterLogin=false;loginRequested=false;pendingBuy=null;recovering=false;setMode('login');display(null)});el('logoutBtn').onclick=()=>{if(!loggedIn){requestLogin();return}run(async()=>{check(await sb.auth.signOut());loginRequested=false;setMode('login');display(null)})};sb.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_IN'&&checkoutUser&&session?.user?.id!==checkoutUser){
     ++accountCheck;customerHelpId=null;syncCustomerHelp();el('adminBadge').hidden=true;
     if(!deskRoot.hidden)leaveAdmin();
@@ -833,7 +833,7 @@ async function loadCheckoutCredit(user){
  const label=el('checkoutCreditLabel');label.hidden=true;el('checkoutCredit').checked=false;if(!user)return;
  const [balance,settings]=await Promise.all([sb.from('nexora_loyalty_balance').select('balance_cents').eq('user_id',user).maybeSingle(),sb.from('nexora_cashback_settings').select('enabled').eq('id',true).single()]);
  if(user!==checkoutUser||el('checkoutDetails').hidden||el('realCart').hidden)return;
- const cents=Number(balance.data?.balance_cents||0);if(balance.error||settings.error||!settings.data.enabled||cents<=0)return;
+ const cents=Number(balance.data?.balance_cents||0);if(balance.error||settings.error||!settings.data?.enabled||cents<=0)return;
  el('checkoutCreditBalance').textContent='('+money(cents)+')';label.hidden=false;
 }
 function openRealCart(){if(location.hash!=='#carrinho')history.pushState(null,'','#carrinho');restoreBasket();const pending=pendingPix();const d=el('realCart'),list=el('realCartItems');list.replaceChildren();let total=0,unavailable=false;for(const id of realBasket){const listed=catalog.find(a=>a.id===id&&a.price_cents);const snapshot=pending?.items?.find(a=>a.id===id);const x=snapshot?{...listed,...snapshot}:listed||{title:'Anúncio indisponível',price_cents:0,category:''};const usable=!!snapshot||listed?.stock>0||pending?.ids.includes(id);if(usable)total+=x.price_cents;else unavailable=true;const row=node('div');row.className='cartItem';const locked=pending?.ids.includes(id);const remove=node('button',locked?'Pix pendente':'Remover');remove.disabled=!!locked;remove.onclick=()=>{realBasket=realBasket.filter(a=>a!==id);saveBasket();openRealCart()};const img=node('img');if(x.image)img.src=x.image;else img.hidden=true;img.alt='';const detail=node('div');detail.append(node('strong',x.title),node('p',x.category),node('strong',usable?money(x.price_cents):'Indisponível'));row.append(img,detail,remove);list.append(row)}displayCart(d,list,pending);el('realTotal').textContent=money(total);el('realSubtotal').textContent=money(total);
@@ -1074,9 +1074,11 @@ async function queryPrivateDownloads(orderId){
   if(r.error||!Array.isArray(r.data))throw Error('download list unavailable');
   return r.data;
 }
+let digitalRefreshEpoch=0;
 async function refreshDigitalDownloads(x){
+  const epoch=++digitalRefreshEpoch;
   const box=el('digitalDownloads');box.hidden=true;box.replaceChildren();
-  const valid=()=>!supportChat&&selectedChat===x&&x.user_id===checkoutUser&&!el('purchaseChatPage').hidden;
+  const valid=()=>epoch===digitalRefreshEpoch&&!supportChat&&selectedChat===x&&x.user_id===checkoutUser&&!el('purchaseChatPage').hidden;
   if(!valid()||!['paid','delivered'].includes(x.status))return;
   try{
     const files=await queryPrivateDownloads(x.id);
@@ -1112,7 +1114,10 @@ function profileDownloads(order,card){
 }
 
 const refundStatusLabels={pending:'Aguardando análise',approved_for_processing:'Aprovado para processamento',rejected:'Não aprovado',processing:'Em processamento',refunded:'Reembolso registrado',failed:'Falha no processamento'};
+let postOrderEpoch=0;
 async function renderPostOrder(x){
+  const epoch=++postOrderEpoch;
+  const valid=()=>epoch===postOrderEpoch&&!supportChat&&selectedChat===x&&checkoutUser===x.user_id&&!el('purchaseChatPage').hidden;
   const target=el('postOrderCard');target.hidden=true;target.replaceChildren();
   if(supportChat||x.user_id!==checkoutUser||!['paid','delivered'].includes(x.status))return;
   target.hidden=false;
@@ -1133,7 +1138,7 @@ async function renderPostOrder(x){
   const status=node('p','Consultando solicitações…');status.setAttribute('role','status');target.append(status);
   try{
     const r=await sb.from('nexora_refund_requests').select('id,status,reason,admin_note,created_at,reviewed_at').eq('order_id',x.id).maybeSingle();
-    if(selectedChat!==x||checkoutUser!==x.user_id)return;
+    if(!valid())return;
     if(r.error)throw r.error;
     if(r.data){
       status.textContent='Reembolso: '+(refundStatusLabels[r.data.status]||r.data.status);
@@ -1148,14 +1153,14 @@ async function renderPostOrder(x){
     const send=node('button','Enviar solicitação');send.type='submit';
     const info=node('small','O pedido de análise não realiza um estorno automático.');form.append(reason,info,send);
     form.onsubmit=async e=>{
-      e.preventDefault();const value=reason.value.trim();if(value.length<10||value.length>2000||selectedChat!==x||checkoutUser!==x.user_id)return;
+      e.preventDefault();const value=reason.value.trim();if(send.disabled||value.length<10||value.length>2000||!valid())return;
       send.disabled=true;
       try{const insert=await sb.from('nexora_refund_requests').insert({order_id:x.id,user_id:x.user_id,reason:value});if(insert.error&&insert.error.code!=='23505')throw insert.error;
-        if(selectedChat===x)await renderPostOrder(x)
-      }catch{status.textContent='Não foi possível registrar. Tente novamente.'}finally{send.disabled=false}
+        if(valid())await renderPostOrder(x)
+      }catch{if(valid())status.textContent='Não foi possível registrar. Tente novamente.'}finally{send.disabled=false}
     };
     target.append(toggle,form)
-  }catch{if(selectedChat===x)status.textContent='Não foi possível carregar as solicitações. Atualize o pedido.'}
+  }catch{if(valid())status.textContent='Não foi possível carregar as solicitações. Atualize o pedido.'}
 }
 async function configureCommercialWarranty(product,variants){
   const box=node('div');box.className='postWarrantyEditor';
@@ -1225,14 +1230,18 @@ el('postRefundFilter').onchange=drawPostSale;
 function chatAttachmentButton(message){
   const button=node('button','Baixar '+message.attachment_name);button.type='button';button.className='chatDownload';
   button.onclick=async()=>{
-    if(button.disabled)return;
+    const user=checkoutUser,order=selectedChat;
+    const valid=()=>!!user&&!!order&&checkoutUser===user&&selectedChat===order&&!el('purchaseChatPage').hidden;
+    if(button.disabled||!valid())return;
     button.disabled=true;
     try{
       const storage=sb.storage.from('nexora-chat-private');
       const result=await storage.createSignedUrl(message.attachment_path,60,{download:message.attachment_name});
-      if(result.error){el('chatHint').textContent='Não foi possível abrir o anexo.';return}
+      if(!valid())return;
+      if(result.error||!result.data?.signedUrl)throw Error('attachment unavailable');
       const link=node('a');link.href=result.data.signedUrl;link.download=message.attachment_name;link.rel='noopener';link.click();
-    }finally{button.disabled=false}
+    }catch{if(valid())el('chatHint').textContent='Não foi possível abrir o anexo. Tente novamente.'}
+    finally{button.disabled=false}
   };
   return button;
 }
@@ -1266,7 +1275,7 @@ el('messageForm').onsubmit=async e=>{
     el('messageForm').reset();status.textContent='';
     await refreshMessages();
   }catch(error){
-    if(path&&checkoutUser===userId)await sb.storage.from('nexora-chat-private').remove([path]);
+    if(path&&checkoutUser===userId){try{await sb.storage.from('nexora-chat-private').remove([path])}catch{}}
     if(selectedChat===x)status.textContent=error.message==='nexora_chat_closed'?'O atendimento já foi encerrado.':'Não foi possível enviar a mensagem.';
   }finally{button.disabled=false}
 };
@@ -1358,7 +1367,7 @@ async function loadLoyalty(user){
  ]);
  if(!valid())return;
  const cents=Number(balance.data?.balance_cents||0);el('loyaltyBalance').textContent=balance.error?'—':money(Math.max(0,cents));
- el('loyaltyProgram').textContent=settings.error?'Não foi possível consultar o programa.':settings.data.enabled?('Cashback de '+settings.data.rate_percent+'% no valor pago via Pix, liberado após 7 dias da entrega e confirmação. '+(cents<0?'Estornos serão compensados com créditos futuros.':'')):'O programa está pausado. Os créditos já registrados permanecem no histórico.';
+ el('loyaltyProgram').textContent=settings.error||!settings.data?'Não foi possível consultar o programa.':settings.data.enabled?('Cashback de '+settings.data.rate_percent+'% no valor pago via Pix, liberado após 7 dias da entrega e confirmação. '+(cents<0?'Estornos serão compensados com créditos futuros.':'')):'O programa está pausado. Os créditos já registrados permanecem no histórico.';
  let code=c.data?.code;
  if(c.error){el('referralCopyStatus').textContent='Não foi possível carregar seu convite.'}else{
  el('referralCount').textContent=String(c.data?.registered_count||0);copy.disabled=false;copy.textContent=code?'Copiar link':'Gerar meu link';
@@ -2510,7 +2519,7 @@ async function loadCashbackSettings(){
  const user=checkoutUser,form=el('cashbackSettingsForm'),btn=form.querySelector('button'),status=el('cashbackSettingsStatus');btn.disabled=true;status.textContent='Consultando…';
  const r=await sb.from('nexora_cashback_settings').select('enabled,rate_percent').eq('id',true).single();
  if(user!==checkoutUser||!allowed())return;
- if(r.error){status.textContent='Não foi possível consultar a configuração.';return}
+ if(r.error||!r.data){status.textContent='Não foi possível consultar a configuração.';return}
  el('cashbackRate').value=r.data.rate_percent;el('cashbackEnabled').checked=r.data.enabled;btn.disabled=false;status.textContent='';
  form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||user!==checkoutUser||!allowed())return;const rate=Number(el('cashbackRate').value),enabled=el('cashbackEnabled').checked;if(!Number.isInteger(rate)||rate<0||rate>20)return;if(enabled&&rate===0){status.textContent='Defina um percentual maior que zero para ativar.';return}btn.disabled=true;try{const result=await sb.from('nexora_cashback_settings').update({rate_percent:rate,enabled}).eq('id',true).select('enabled').single();if(user!==checkoutUser||!allowed())return;status.textContent=result.error?'Não foi possível salvar.':'Configuração salva.'}finally{if(user===checkoutUser&&allowed())btn.disabled=false}};
 }
@@ -4012,4 +4021,4 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 #restockButton{width:100%;margin-top:8px}#restockStatus{font-size:.85rem;line-height:1.45;margin:6px 0}.choiceButton[data-soldout="true"]{opacity:.72}.choiceButton[data-soldout="true"][aria-pressed="true"]{opacity:1}
 .restockEntry{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--stroke,#ffffff22);flex-wrap:wrap}.restockEntry>div{flex:1 1 180px;display:grid;gap:5px}.restockEntry small{opacity:.8}.restockEntry button{min-height:36px}.activityNav{flex-wrap:wrap}#restockBell{padding:10px 0;border-bottom:1px solid #ffffff25}#restockBell h3{font-size:.85rem;margin:0 0 8px}#restockBellRows{max-height:40vh;overflow:auto}
 </style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><style>.opsKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.opsKpis>div{border:1px solid var(--stroke,#ffffff25);border-radius:12px;padding:14px;display:grid;gap:6px}.opsKpis strong{font-size:1.45rem;overflow-wrap:anywhere}#opsReport .line5{flex-wrap:wrap}#opsRanking,#opsStock,#opsLoyalty{overflow:auto}@media(max-width:850px){.opsKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.opsKpis{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/vitrine.css"><style>.profileDigitalFiles{grid-column:1/-1;flex:1 0 100%;width:100%;min-width:0;border-top:1px solid #ffffff25;padding:14px 0 0;display:grid;gap:9px}.profileDigitalFiles[hidden]{display:none!important}.profileDigitalFiles h4,.profileDigitalFiles p{margin:0}.profileDigitalFiles p{font-size:.85rem;line-height:1.5;opacity:.86}.profileDigitalFiles .privateDownloadButton{width:fit-content;max-width:100%;overflow-wrap:anywhere;text-align:left;background:#153e37;color:#b4ffeb;border:1px solid #466b67;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}.privateDownloadButton:disabled{opacity:.6;cursor:wait}.profileOrderCard:has(.profileDigitalFiles:not([hidden])){flex-wrap:wrap}.profileOrderActions{flex-wrap:wrap}.profileOrderActions button{max-width:100%}</style>
-<style>.purchaseTools{display:grid;gap:14px;margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid #ffffff20}.purchaseTools[hidden]{display:none!important}.purchaseSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.purchaseSummary span{display:grid;gap:5px;padding:12px;border:1px solid #ffffff20;border-radius:12px;font-size:12px;line-height:1.35}.purchaseSummary strong{font-size:23px;color:inherit;font-variant-numeric:tabular-nums}.purchaseFilters{display:grid;grid-template-columns:minmax(160px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto;gap:8px;align-items:end}.purchaseFilters label{display:grid;gap:5px;font-size:12px;min-width:0}.purchaseFilters input,.purchaseFilters select{width:100%;min-width:0;font:inherit;font-size:13px;padding:9px;border-radius:9px;background:#161923;border:1px solid #ffffff30;color:#edf0fa;min-height:38px}.purchaseFilters button{min-height:38px}.purchaseTools p{margin:0;font-size:12px;opacity:.85}.historyEmpty{display:grid;justify-items:start;gap:10px;padding:16px;border:1px dashed #ffffff25;border-radius:12px}.historyEmpty p{margin:0}@media(max-width:850px){.purchaseFilters{grid-template-columns:1fr 1fr}.purchaseFilters label:first-child{grid-column:1/-1}}@media(max-width:420px){.purchaseSummary span{padding:8px;font-size:11px}.purchaseSummary strong{font-size:20px}.purchaseFilters{grid-template-columns:1fr}.purchaseFilters label:first-child{grid-column:auto}}</style></html>
+<style>.purchaseTools{display:grid;gap:14px;margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid #ffffff20}.purchaseTools[hidden]{display:none!important}.purchaseSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.purchaseSummary span{display:grid;gap:5px;padding:12px;border:1px solid #ffffff20;border-radius:12px;font-size:12px;line-height:1.35}.purchaseSummary strong{font-size:23px;color:inherit;font-variant-numeric:tabular-nums}.purchaseFilters{display:grid;grid-template-columns:minmax(160px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto;gap:8px;align-items:end}.purchaseFilters label{display:grid;gap:5px;font-size:12px;min-width:0}.purchaseFilters input,.purchaseFilters select{width:100%;min-width:0;font:inherit;font-size:13px;padding:9px;border-radius:9px;background:#161923;border:1px solid #ffffff30;color:#edf0fa;min-height:38px}.purchaseFilters button{min-height:38px}.purchaseTools p{margin:0;font-size:12px;opacity:.85}.historyEmpty{display:grid;justify-items:start;gap:10px;padding:16px;border:1px dashed #ffffff25;border-radius:12px}.historyEmpty p{margin:0}@media(max-width:850px){.purchaseFilters{grid-template-columns:1fr 1fr}.purchaseFilters label:first-child{grid-column:1/-1}}@media(max-width:420px){.purchaseSummary span{padding:8px;font-size:11px}.purchaseSummary strong{font-size:20px}.purchaseFilters{grid-template-columns:1fr}.purchaseFilters label:first-child{grid-column:auto}}</style><style>@media(max-width:410px){#store .shopTools{grid-template-columns:minmax(0,1fr)}#store .nameRow{min-width:0;flex-wrap:wrap}#store .shopSort{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;min-width:0;gap:8px}#store .shopSort>.sortField:first-child{grid-column:1/-1}#store .shopSort .sortField,#store #priceDrop,#store #priceLabel{width:100%;min-width:0}#store #nxAvailability,#store #nxSort{width:100%;min-width:0}#store #priceForm{width:min(286px,100%);left:0;right:auto;gap:8px;padding:12px}#store .shopSort #nxSort{padding-left:31px;padding-right:23px}#store #priceLabel{padding-inline:8px}}</style></html>
