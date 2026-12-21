@@ -765,13 +765,21 @@ function accountRoute(route){
 function clearAccountRoute(route){
   if(location.hash===route)history.replaceState(null,'',location.pathname+location.search)
 }
+function readAccountContext(key,user){
+  if(!user)return '';
+  try{return sessionStorage.getItem('nexora:account:'+user+':'+key)||''}catch{return ''}
+}
+function saveAccountContext(key,user,value){
+  if(!user)return;
+  try{const storageKey='nexora:account:'+user+':'+key;if(value)sessionStorage.setItem(storageKey,String(value));else sessionStorage.removeItem(storageKey)}catch{}
+}
 function restoreAccountRoute(){
   if(location.hash!=='#perfil'&&!el('profilePage').hidden)closeProfile();
   if(location.hash!=='#chat'&&!el('purchaseChatPage').hidden&&!supportChat)closePurchaseChat();
   if(!loggedIn&&!recovering&&['#chat','#perfil'].includes(location.hash)){requestLogin();return}
   if(!loggedIn||!deskRoot.hidden)return;
   if(location.hash==='#perfil'&&el('profilePage').hidden)el('profileNav').click();
-  if(location.hash==='#chat'&&el('purchaseChatPage').hidden)void openPurchaseChats()
+  if(location.hash==='#chat'&&el('purchaseChatPage').hidden)void openPurchaseChats(readAccountContext('chat',checkoutUser))
 }
 window.addEventListener('hashchange',restoreAccountRoute);
 function threadCaption(order){
@@ -805,6 +813,7 @@ async function openPurchaseChats(orderId){
   await selectChat(requested||r.data[0])
 }
 el('seeThreads').onclick=()=>{
+  if(!supportChat)saveAccountContext('chat',checkoutUser,'');
   inboxPanel.classList.add('threadList');
   el('chatOrders').querySelector('[aria-current]')?.focus({preventScroll:true});
 };
@@ -1013,7 +1022,7 @@ el('checkoutForm').onsubmit=async e=>{
   }catch(error){notice.textContent=error.message;if(error.message.includes('sem estoque'))await loadPromos()}
   finally{btn.disabled=false;journey.querySelector('.journeyTop').inert=false;el('backCart').disabled=false}
 };
-let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Atendimento encerrado':'Atendimento do pedido '+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){const x=selectedChat;if(!x)return;const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');if(selectedChat!==x)return;const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}messageSnapshot=snapshot;void markMessages(x,r.data);const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();const u=(await sb.auth.getUser()).data.user;if(selectedChat!==x)return;
+let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;if(!supportChat&&x.user_id===checkoutUser)saveAccountContext('chat',checkoutUser,x.id);void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Atendimento encerrado':'Atendimento do pedido '+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){const x=selectedChat;if(!x)return;const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');if(selectedChat!==x)return;const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}messageSnapshot=snapshot;void markMessages(x,r.data);const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();const u=(await sb.auth.getUser()).data.user;if(selectedChat!==x)return;
 if(!r.data.length){const p=node('p',x.status==='paid'?'Ainda não há mensagens. Escreva abaixo para iniciar a conversa.':'Este pedido não tem mensagens.');p.className='quiet';list.append(p)}
 for(const m of r.data){const b=node('div');b.className='chatBubble'+(m.sender_id===u?.id?' mine':'');b.append(node('small',(m.sender_id===u?.id?'Você':m.sender_id===x.user_id?'Cliente':'Atendimento')+' · '+new Date(m.created_at).toLocaleString('pt-BR')),node('p',m.body));if(m.attachment_path)b.append(chatAttachmentButton(m));list.append(b)}if(atBottom)list.scrollTop=list.scrollHeight}el('chatRefresh').onclick=()=>{if(selectedChat){void refreshDigitalDownloads(selectedChat);void renderPostOrder(selectedChat)}return refreshMessages()};
 const chatTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
@@ -1332,7 +1341,10 @@ el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.f
 };
 async function setupReview(x){const form=el('reviewForm');form.hidden=true;if(x.status!=='delivered')return;const u=(await sb.auth.getUser()).data.user;if(!u)return;const o=await sb.from('nexora_orders').select('user_id').eq('id',x.id).single();if(o.error)return;const direction=o.data.user_id===u.id?'seller':'buyer';if(direction==='buyer'&&el('adminBadge').hidden)return;const r=await sb.from('nexora_reviews').select('rating').eq('order_id',x.id).eq('direction',direction).maybeSingle();if(r.error||r.data||selectedChat!==x)return;form.hidden=false;el('reviewTitle').textContent=direction==='seller'?'Avaliar vendedor e produto':'Avaliar cliente';el('reviewStatus').textContent='';form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const r=await sb.from('nexora_reviews').insert({order_id:x.id,direction,rating:Number(el('reviewRating').value),body:el('reviewBody').value.trim()});if(selectedChat!==x)return;if(r.error){el('reviewStatus').textContent='Não foi possível registrar a avaliação.';return}form.reset();form.hidden=true;el('chatHint').textContent='Avaliação registrada.'}finally{b.disabled=false}}}function closeProfile(){clearAccountRoute('#perfil');el('accountEdit').close();el('profilePage').hidden=true;el('profileOrders').replaceChildren();el('profileReviews').replaceChildren();el('purchaseTools').hidden=true;document.body.classList.remove('profilePage')}el('profileBack').onclick=closeProfile;el('profileChats').onclick=()=>{closeProfile();el('purchaseChatNav').click()};
 function selectProfileView(id){
-  for(const button of document.querySelectorAll('[data-profile-view]')){
+  const buttons=[...document.querySelectorAll('[data-profile-view]')];
+  if(!buttons.some(button=>button.dataset.profileView===id))id='profilePurchases';
+  saveAccountContext('profile',checkoutUser,id);
+  for(const button of buttons){
     const selected=button.dataset.profileView===id;
     button.setAttribute('aria-pressed',String(selected));
     el(button.dataset.profileView).hidden=!selected;
@@ -1476,7 +1488,7 @@ async function loadProfilePurchases(userId){
 }
 el('profileNav').onclick=async()=>{
   if(!loggedIn){requestLogin();return}
-  accountRoute('#perfil');closeNav();
+  const resumeProfile=location.hash==='#perfil';accountRoute('#perfil');closeNav();
   const u=(await sb.auth.getUser()).data.user;
   if(!u||u.id!==checkoutUser)return;
   if(location.hash!=='#perfil')return;
@@ -1489,8 +1501,12 @@ el('profileNav').onclick=async()=>{
   el('profileInitial').textContent=(name||u.email||'N').trim().charAt(0).toLocaleUpperCase('pt-BR');
   el('profileStatus').textContent='';el('avatarForm').reset();syncAvatarSelection();el('avatarStatus').textContent='';
   el('profileAvatar').hidden=true;el('profileAvatar').removeAttribute('src');
-  const invite=referralCandidate();selectProfileView(invite?'profileLoyalty':'profilePurchases');
-  el('profilePage').hidden=false;document.body.classList.add('profilePage');window.scrollTo(0,0);if(invite)void loadLoyalty(u.id);
+  const invite=referralCandidate();
+  const requested=invite?'profileLoyalty':(resumeProfile?readAccountContext('profile',u.id):'')||'profilePurchases';
+  selectProfileView(requested);
+  el('profilePage').hidden=false;document.body.classList.add('profilePage');window.scrollTo(0,0);
+  if(requested==='profileLoyalty')void loadLoyalty(u.id);
+  if(requested==='profileRestock')void loadRestockProfile(u.id);
   await Promise.allSettled([loadAvatar(u.id),loadFavorites(u.id),loadProfilePurchases(u.id)]);
 };
 el('profileForm').onsubmit=async e=>{
@@ -1625,6 +1641,7 @@ el('productHome').onclick=()=>{
   el('nxHome').click();
 };
 function openProduct(x){
+  const notice=el('storeNotice');if(notice.dataset.productRouteError){delete notice.dataset.productRouteError;notice.hidden=true;notice.textContent=''}
   setDescriptionExpanded(false);
   expandDescription.hidden=true;
   requestAnimationFrame(updateDescriptionButton);
@@ -2344,7 +2361,7 @@ function restoreProductRoute(){
   const id=location.hash.slice('#anuncio/'.length);
   const product=publishedAds.find(item=>String(item.id)===id);
   if(product){openProduct(product);return}
-  const notice=el('storeNotice');notice.hidden=false;notice.textContent='Este anúncio está indisponível.';
+  closeProduct();const notice=el('storeNotice');if(!notice.dataset.catalogError){notice.hidden=false;notice.dataset.productRouteError='1';notice.textContent='Este anúncio está indisponível.'}
 }
 window.addEventListener('hashchange',()=>{
   if(location.hash.startsWith('#anuncio/'))restoreProductRoute();
