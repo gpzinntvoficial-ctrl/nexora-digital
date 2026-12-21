@@ -443,7 +443,8 @@ window.setNexoraSlides=slides=>{
     </div>
   </section>
   <section id="purchaseChatPage" class="journeyBody" hidden aria-labelledby="chatTitle">
-    <div class="jxHead"><h1 id="chatTitle">Chat de compra</h1><button id="chatProfile" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M7.5 4.5l9 5"/></svg> Compras</button></div>
+    <div class="jxHead"><h1 id="chatTitle">Chat de compra</h1><div class="chatHeadActions"><button id="chatDemoOpen" type="button" hidden>Ver chat de demonstração</button><button id="chatProfile" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M7.5 4.5l9 5"/></svg> Compras</button></div></div>
+    <div id="chatDemoBanner" hidden role="status"><span><strong>Modo demonstração</strong> · Nenhum pagamento ou mensagem real.</span><button id="chatDemoExit" type="button">Sair da demonstração</button></div>
     <div id="inboxState" class="zeroState" role="status"></div>
     <div class="inbox" hidden>
       <aside class="threads"><div class="threadListHeading"><h2>Conversas</h2><p>Seus pedidos confirmados</p></div><div id="chatOrders"></div></aside>
@@ -612,7 +613,7 @@ let loginRequested=false,loggedIn=false,pendingBuy=null;function display(user){c
   el('navToggle').hidden=!ok;
   if(!ok)closeNav();
   el('accountMark').textContent=ok?(user.user_metadata?.display_name||user.user_metadata?.name||user.email||'N').trim().charAt(0).toUpperCase():'';
-  el('profileNav').hidden=!ok;el('navLogout').setAttribute('aria-label',ok?'Sair da conta':'Entrar / Criar conta');if(ok)loginRequested=false;el('store').hidden=loginRequested||recovering;el('auth').hidden=!(loginRequested||recovering);el('navLogout').querySelector('span').textContent=ok?'Sair da conta':'Entrar / Criar conta';el('navLogout').title=ok?'Sair da conta':'Entrar / Criar conta';if(ok&&pendingBuy){const id=pendingBuy;pendingBuy=null;queueMicrotask(()=>buyAd(id))}if(!ok&&el('cart').open)el('cart').close();if(!ok&&!deskRoot.hidden)leaveAdmin()}
+  el('profileNav').hidden=!ok;el('navLogout').setAttribute('aria-label',ok?'Sair da conta':'Entrar / Criar conta');if(ok)loginRequested=false;if(chatDemoOwner&&(!ok||!mayPreviewChat()))closePurchaseChat();el('store').hidden=loginRequested||recovering;el('auth').hidden=!(loginRequested||recovering);el('navLogout').querySelector('span').textContent=ok?'Sair da conta':'Entrar / Criar conta';el('navLogout').title=ok?'Sair da conta':'Entrar / Criar conta';if(ok&&pendingBuy){const id=pendingBuy;pendingBuy=null;queueMicrotask(()=>buyAd(id))}if(!ok&&el('cart').open)el('cart').close();if(!ok&&!deskRoot.hidden)leaveAdmin()}
 async function refresh(){
   const checkId=++accountCheck;
   customerHelpId=null;syncCustomerHelp();
@@ -810,6 +811,11 @@ function threadCaption(order){
 el('purchaseChatNav').onclick=()=>openPurchaseChats();
 async function openPurchaseChats(orderId,paymentJustConfirmed=false){
   if(!loggedIn){requestLogin();return}
+  resetChatDemo();
+  const url=new URL(location.href),wantsDemo=url.searchParams.get('previewChat')==='1';
+  if(wantsDemo){url.searchParams.delete('previewChat');history.replaceState(null,'',url.pathname+url.search+url.hash)}
+  if(wantsDemo&&!paymentJustConfirmed&&mayPreviewChat()){openChatDemo();return}
+  el('chatDemoOpen').hidden=!mayPreviewChat();
   accountRoute('#chat');closeNav();supportChat=false;
   const version=++inboxVersion,user=checkoutUser,chat=el('purchaseChatPage'),state=el('inboxState'),list=el('chatOrders');
   selectedChat=null;chat.classList.remove('staffChat');chat.hidden=false;
@@ -828,7 +834,7 @@ async function openPurchaseChats(orderId,paymentJustConfirmed=false){
     state.replaceChildren(node('p','Não foi possível carregar seus pedidos.'),retry);return
   }
   if(orderId&&!r.data.some(order=>String(order.id)===String(orderId))){const retry=node('button','Tentar novamente');retry.onclick=()=>openPurchaseChats(orderId,paymentJustConfirmed);const all=node('button','Ver minhas compras');all.onclick=()=>{saveAccountContext('chat',user,'');void openPurchaseChats()};state.replaceChildren(node('p',paymentJustConfirmed?'Pagamento confirmado. O atendimento deste pedido ainda está sendo preparado.':'Não foi possível localizar a conversa deste pedido.'),retry,all);return}
-  if(!r.data.length){state.replaceChildren(el('empty-chat').content.cloneNode(true));return}
+  if(!r.data.length){state.replaceChildren(el('empty-chat').content.cloneNode(true));if(mayPreviewChat()){const demo=node('button','Abrir chat de demonstração');demo.type='button';demo.className='chatEmptyDemo';demo.onclick=openChatDemo;state.append(demo)}return}
   for(const x of r.data){
     const b=node('button');b.type='button';b.dataset.order=x.id;
     const meta=node('small','#'+x.id.slice(0,8)+' · '+new Date(x.created_at).toLocaleDateString('pt-BR'));
@@ -1060,7 +1066,37 @@ el('checkoutForm').onsubmit=async e=>{
   }catch(error){notice.textContent=error.message;if(error.message.includes('sem estoque'))await loadPromos()}
   finally{btn.disabled=false;journey.querySelector('.journeyTop').inert=false;el('backCart').disabled=false}
 };
-let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;if(!supportChat&&x.user_id===checkoutUser)saveAccountContext('chat',checkoutUser,x.id);void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Entregue · conversa encerrada':x.status==='paid'?'Pagamento confirmado · Pedido #'+x.id.slice(0,8):'Atendimento do pedido #'+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){
+let selectedChat=null, supportChat=false, messageSnapshot='';let chatDemoOwner=null,chatDemoMessages=[];
+async function selectChat(x){resetChatDemo();el('chatDemoOpen').hidden=supportChat||!mayPreviewChat();selectedChat=x;if(!supportChat&&x.user_id===checkoutUser)saveAccountContext('chat',checkoutUser,x.id);void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Entregue · conversa encerrada':x.status==='paid'?'Pagamento confirmado · Pedido #'+x.id.slice(0,8):'Atendimento do pedido #'+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}function mayPreviewChat(){return !!checkoutUser&&loggedIn&&!recovering&&!el('adminBadge').hidden}
+function resetChatDemo(){
+ if(!chatDemoOwner)return;
+ chatDemoOwner=null;chatDemoMessages=[];el('chatDemoBanner').hidden=true;el('messageForm').reset();el('chatFileStatus').textContent='';el('chatMessages').replaceChildren();
+ const box=el('postOrderCard');box.replaceChildren();box.hidden=true;el('digitalDownloads').replaceChildren();el('digitalDownloads').hidden=true;
+}
+function renderChatDemo(){
+ if(!chatDemoOwner||chatDemoOwner!==checkoutUser||!mayPreviewChat()||el('purchaseChatPage').hidden)return;
+ const list=el('chatMessages');list.replaceChildren();const date=node('div',new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}));date.className='chatDateChip';list.append(date);
+ for(const m of chatDemoMessages){
+  const b=node('div');b.className='chatBubble'+(m.mine?' mine':'');b.append(node('p',m.body));
+  const meta=node('small',(m.mine?'Você':'Atendimento (exemplo)')+' · '+m.time);meta.className='chatMessageMeta';b.append(meta);list.append(b)
+ }
+ list.scrollTop=list.scrollHeight;
+}
+function demoTime(){return new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}
+function openChatDemo(){
+ if(!mayPreviewChat()||!deskRoot.hidden)return;
+ ++inboxVersion;selectedChat=null;messageSnapshot='';supportChat=false;chatDemoOwner=checkoutUser;
+ chatDemoMessages=[{mine:false,body:'Olá! Obrigado pela compra. Seu pedido está em preparação.',time:demoTime()},{mine:true,body:'Oi! Tudo bem? Como vou receber o produto?',time:demoTime()},{mine:false,body:'Vamos enviar as instruções nesta conversa. Se precisar de ajuda, é só mandar uma mensagem.',time:demoTime()}];
+ accountRoute('#chat');closeNav();const chat=el('purchaseChatPage');chat.classList.remove('staffChat');chat.hidden=false;document.body.classList.add('chatPage');window.scrollTo(0,0);
+ el('chatDemoBanner').hidden=false;el('chatDemoOpen').hidden=true;el('inboxState').hidden=true;inboxPanel.hidden=false;inboxPanel.classList.remove('threadList');
+ const list=el('chatOrders');list.replaceChildren();const row=node('button');row.type='button';row.setAttribute('aria-current','true');const avatar=node('span','N');avatar.className='threadAvatar';const copy=node('span');copy.className='threadPreview';copy.append(node('strong','Pedido de demonstração'),node('small','Apenas uma prévia'));const badge=node('small','Simulado');badge.className='threadState';row.append(avatar,copy,badge);row.onclick=renderChatDemo;list.append(row);
+ el('seeThreads').hidden=true;el('chatPeerAvatar').textContent='N';el('chatPeerName').textContent='Nexora Digital · Atendimento';el('threadTitle').title=el('threadTitle').textContent='Pedido de demonstração';el('chatHint').textContent='Simulação de uma compra confirmada';
+ el('chatOrderDetails').hidden=false;el('chatOrderDetails').open=false;const details=el('postOrderCard');details.hidden=false;details.replaceChildren(node('h3','Acompanhar pedido'),node('p','Pagamento e entrega de exemplo. Não há pedido real nem valores cobrados.'));el('digitalDownloads').hidden=true;el('digitalDownloads').replaceChildren();
+ el('messageForm').reset();el('messageForm').hidden=false;el('messageForm').querySelector('button').disabled=false;el('chatFileStatus').textContent='';el('chatRefresh').hidden=false;el('deliverOrder').hidden=true;el('deliveryStatus').textContent='';el('reviewForm').hidden=true;el('reviewForm').reset();el('chatBack').textContent='Voltar à loja';renderChatDemo()
+}
+el('chatDemoOpen').onclick=openChatDemo;
+el('chatDemoExit').onclick=()=>{resetChatDemo();void openPurchaseChats()};
+async function refreshMessages(){
  const x=selectedChat,user=checkoutUser;if(!x||!user)return;
  const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');
  if(selectedChat!==x||user!==checkoutUser)return;
@@ -1078,7 +1114,7 @@ let selectedChat=null, supportChat=false, messageSnapshot='';async function sele
   const foot=node('small',sender+' · '+date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}));foot.className='chatMessageMeta';b.append(foot);list.append(b)
  }
  if(atBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=priorScroll
-}el('chatRefresh').onclick=()=>{if(selectedChat){void refreshDigitalDownloads(selectedChat);void renderPostOrder(selectedChat)}return refreshMessages()};
+}el('chatRefresh').onclick=()=>{if(chatDemoOwner){renderChatDemo();return}if(selectedChat){void refreshDigitalDownloads(selectedChat);void renderPostOrder(selectedChat)}return refreshMessages()};
 const chatTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 
 async function configureDigitalDelivery(product,variants){
@@ -1316,6 +1352,12 @@ el('messageForm').onsubmit=async e=>{
   e.preventDefault();
   const x=selectedChat,body=el('messageBody').value.trim(),button=e.currentTarget.querySelector('button'),
     file=el('chatFile').files[0],userId=checkoutUser,status=el('chatFileStatus');
+  if(chatDemoOwner){
+    if(chatDemoOwner!==userId||!mayPreviewChat()||(!body&&!file)||button.disabled)return;
+    chatDemoMessages.push({mine:true,body:body+(file?(body?'\n':'')+'Arquivo selecionado (simulação): '+file.name:''),time:demoTime()});
+    chatDemoMessages.push({mine:false,body:'Mensagem recebida na demonstração. Nenhuma mensagem foi enviada a um cliente ou administrador real.',time:demoTime()});
+    el('messageForm').reset();status.textContent='';renderChatDemo();return
+  }
   if(!x||x.status!=='paid'||!userId||(!body&&!file)||button.disabled)return;
   button.disabled=true;
   let path=null;
@@ -1342,7 +1384,7 @@ el('messageForm').onsubmit=async e=>{
     if(selectedChat===x)status.textContent=error.message==='nexora_chat_closed'?'O atendimento já foi encerrado.':'Não foi possível enviar a mensagem.';
   }finally{button.disabled=false}
 };
-function closePurchaseChat(){++inboxVersion;clearAccountRoute('#chat');const wasSupport=supportChat;supportChat=false;selectedChat=null;el('deliverOrder').hidden=true;el('reviewForm').hidden=true;el('messageForm').hidden=true;el('chatRefresh').hidden=true;el('chatMessages').replaceChildren();el('purchaseChatPage').hidden=true;document.body.classList.remove('chatPage');el('chatBack').textContent='Voltar à loja';if(wasSupport&&loggedIn&&!el('adminBadge').hidden){deskRoot.hidden=false;reloadDesk()}}
+function closePurchaseChat(){resetChatDemo();el('chatDemoOpen').hidden=true;++inboxVersion;clearAccountRoute('#chat');const wasSupport=supportChat;supportChat=false;selectedChat=null;el('deliverOrder').hidden=true;el('reviewForm').hidden=true;el('messageForm').hidden=true;el('chatRefresh').hidden=true;el('chatMessages').replaceChildren();el('purchaseChatPage').hidden=true;document.body.classList.remove('chatPage');el('chatBack').textContent='Voltar à loja';if(wasSupport&&loggedIn&&!el('adminBadge').hidden){deskRoot.hidden=false;reloadDesk()}}
 el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.find(x=>x.id===id);if(item?.stock>0){if(!realBasket.includes(id))realBasket.push(id);saveBasket();openRealCart()}}window.renderNexoraAds=()=>{
   const grid=el('promoAds'),q=el('search').value.trim().toLocaleLowerCase('pt-BR'),sort=el('nxSort').value;
   nxDrawTopics(publishedAds);nxDrawHints(publishedAds);
@@ -2121,7 +2163,7 @@ function detailLine(key,value){
 }
 function chatForOrder(order){
   if(!allowed()||!['paid','delivered'].includes(order.status))return;
-  closeEditors();supportChat=true;deskRoot.hidden=true;el('purchaseChatPage').hidden=false;
+  resetChatDemo();el('chatDemoOpen').hidden=true;closeEditors();supportChat=true;deskRoot.hidden=true;el('purchaseChatPage').hidden=false;
   el('chatBack').textContent='Voltar ao painel';putText('chatOrders','Pedido '+order.id);
   document.body.classList.add('chatPage');window.scrollTo(0,0);void selectChat(order)
 }
@@ -4290,4 +4332,11 @@ body.chatPage .journeyTop{flex:none}
  #purchaseChatPage #messageForm{padding:9px 10px}
 }
 @media(max-height:470px){#purchaseChatPage>.jxHead{display:none}#purchaseChatPage .threadTop{min-height:45px}}
+</style><style>
+#purchaseChatPage .chatHeadActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#purchaseChatPage #chatDemoOpen,#purchaseChatPage .chatEmptyDemo{border:1px solid var(--accent);color:var(--accent);background:var(--tint)}
+#purchaseChatPage #chatDemoBanner{display:flex;align-items:center;justify-content:space-between;flex:none;gap:8px;margin:0 0 9px;padding:8px 12px;border:1px solid var(--stroke);border-radius:10px;background:var(--tint);font-size:12px;color:var(--text)}
+#purchaseChatPage #chatDemoBanner button{min-height:30px;padding:6px 10px;font-size:11px;white-space:nowrap;border:1px solid var(--stroke)}
+#purchaseChatPage #chatDemoBanner span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){#purchaseChatPage #chatDemoBanner{margin:0;border-radius:0;padding:6px 10px;font-size:11px}#purchaseChatPage .chatHeadActions{gap:4px}#purchaseChatPage #chatDemoOpen{font-size:11px;min-height:30px;padding:5px 8px}}
 </style></html>
