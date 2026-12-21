@@ -419,7 +419,11 @@ window.setNexoraSlides=slides=>{
       </div>
       <section id="profilePurchases" class="activitySection">
         <div class="jxHead"><h2>Minhas compras</h2><button id="profileChats" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L2 21l1.5-6A9 9 0 1 1 21 11.5ZM8 12h.1M12 12h.1M16 12h.1"/></svg> Abrir chat</button></div>
-        <div id="profileOrders" aria-live="polite"></div>
+        <div class="purchaseTools" id="purchaseTools" hidden>
+          <div class="purchaseSummary"><span><strong id="historyTotal">0</strong> Compras</span><span><strong id="historyWaiting">0</strong> Aguardando entrega</span><span><strong id="historyDelivered">0</strong> Entregues</span></div>
+          <div class="purchaseFilters"><label>Buscar pedido<input id="historySearch" type="search" maxlength="120" placeholder="Produto ou número do pedido"></label><label>Situação<select id="historyStatus"><option value="all">Todos</option><option value="paid">Aguardando entrega</option><option value="delivered">Entregues</option></select></label><label>Ordenar<select id="historySort"><option value="new">Mais recentes</option><option value="old">Mais antigos</option></select></label><button id="historyRefresh" type="button" class="profileSecondary">Atualizar</button></div>
+          <p id="historyResult" role="status"></p>
+        </div><div id="profileOrders" aria-live="polite"></div>
       </section>
       <section id="profileSaved" class="activitySection" hidden><h2>Meus favoritos</h2><p id="savedStatus" role="status"></p><div id="profileFavorites" aria-live="polite"></div></section>
       <section id="profileLoyalty" class="activitySection" hidden><h2>Fidelidade Nexora</h2><div class="loyaltyCards"><article class="loyaltyTile"><h3>Indique amigos</h3><p>Compartilhe seu link pessoal. A indicação é registrada quando um novo cliente confirma o código.</p><div class="loyaltyNumber"><strong id="referralCount">—</strong><small>Indicações registradas</small></div><label for="referralLink" id="referralLinkLabel" hidden>Seu link de convite</label><input id="referralLink" type="url" readonly hidden><button type="button" id="referralCopy" class="accentBtn" disabled>Gerar meu link</button><p id="referralCopyStatus" role="status"></p></article><article class="loyaltyTile"><h3>Recebeu um convite?</h3><p>Confirme o código em até 7 dias após criar sua conta e antes do primeiro pedido.</p><form id="referralClaim"><label for="referralCode">Código de indicação</label><input id="referralCode" maxlength="300" autocomplete="off" placeholder="Cole o código"><button type="submit" class="accentBtn" disabled>Confirmar indicação</button></form><p id="referralClaimStatus" role="status"></p></article><article class="loyaltyTile loyaltyWallet"><h3>Carteira de benefícios</h3><div class="loyaltyNumber"><strong id="loyaltyBalance">—</strong><small>Créditos disponíveis na loja</small></div><p id="loyaltyProgram">Consultando programa…</p><p>Sem saque. Estornos podem reduzir créditos futuros.</p><h4>Histórico de créditos</h4><div id="loyaltyHistory" aria-live="polite"></div></article></div></section><section id="profileRestock" class="activitySection" hidden><h2>Avisos de estoque</h2><p>Receba um aviso aqui na loja quando um produto voltar. Você pode cancelar a qualquer momento.</p><div id="profileRestockRows" aria-live="polite"></div></section><section id="profileRatings" class="activitySection" hidden><h2>Avaliações recebidas</h2><div id="profileReviews" aria-live="polite"></div></section>
@@ -1317,7 +1321,7 @@ el('chatBack').onclick=closePurchaseChat;function buyAd(id){const item=catalog.f
   }
   grid.replaceChildren(fragment)
 };
-async function setupReview(x){const form=el('reviewForm');form.hidden=true;if(x.status!=='delivered')return;const u=(await sb.auth.getUser()).data.user;if(!u)return;const o=await sb.from('nexora_orders').select('user_id').eq('id',x.id).single();if(o.error)return;const direction=o.data.user_id===u.id?'seller':'buyer';if(direction==='buyer'&&el('adminBadge').hidden)return;const r=await sb.from('nexora_reviews').select('rating').eq('order_id',x.id).eq('direction',direction).maybeSingle();if(r.error||r.data||selectedChat!==x)return;form.hidden=false;el('reviewTitle').textContent=direction==='seller'?'Avaliar vendedor e produto':'Avaliar cliente';el('reviewStatus').textContent='';form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const r=await sb.from('nexora_reviews').insert({order_id:x.id,direction,rating:Number(el('reviewRating').value),body:el('reviewBody').value.trim()});if(selectedChat!==x)return;if(r.error){el('reviewStatus').textContent='Não foi possível registrar a avaliação.';return}form.reset();form.hidden=true;el('chatHint').textContent='Avaliação registrada.'}finally{b.disabled=false}}}function closeProfile(){clearAccountRoute('#perfil');el('accountEdit').close();el('profilePage').hidden=true;document.body.classList.remove('profilePage')}el('profileBack').onclick=closeProfile;el('profileChats').onclick=()=>{closeProfile();el('purchaseChatNav').click()};
+async function setupReview(x){const form=el('reviewForm');form.hidden=true;if(x.status!=='delivered')return;const u=(await sb.auth.getUser()).data.user;if(!u)return;const o=await sb.from('nexora_orders').select('user_id').eq('id',x.id).single();if(o.error)return;const direction=o.data.user_id===u.id?'seller':'buyer';if(direction==='buyer'&&el('adminBadge').hidden)return;const r=await sb.from('nexora_reviews').select('rating').eq('order_id',x.id).eq('direction',direction).maybeSingle();if(r.error||r.data||selectedChat!==x)return;form.hidden=false;el('reviewTitle').textContent=direction==='seller'?'Avaliar vendedor e produto':'Avaliar cliente';el('reviewStatus').textContent='';form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const r=await sb.from('nexora_reviews').insert({order_id:x.id,direction,rating:Number(el('reviewRating').value),body:el('reviewBody').value.trim()});if(selectedChat!==x)return;if(r.error){el('reviewStatus').textContent='Não foi possível registrar a avaliação.';return}form.reset();form.hidden=true;el('chatHint').textContent='Avaliação registrada.'}finally{b.disabled=false}}}function closeProfile(){clearAccountRoute('#perfil');el('accountEdit').close();el('profilePage').hidden=true;el('profileOrders').replaceChildren();el('profileReviews').replaceChildren();el('purchaseTools').hidden=true;document.body.classList.remove('profilePage')}el('profileBack').onclick=closeProfile;el('profileChats').onclick=()=>{closeProfile();el('purchaseChatNav').click()};
 function selectProfileView(id){
   for(const button of document.querySelectorAll('[data-profile-view]')){
     const selected=button.dataset.profileView===id;
@@ -1404,36 +1408,62 @@ function showProfileEmpty(container,message){
 function stillViewingProfile(userId){
   return checkoutUser===userId&&!el('profilePage').hidden;
 }
+let profileHistoryEpoch=0;
+function historyNormalize(t){return String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim()}
+function filterProfileHistory(rows,search,status,sort){
+  const terms=historyNormalize(search).split(/\s+/).filter(Boolean);
+  return rows.filter(order=>{
+    if(status!=='all'&&order.status!==status)return false;
+    const items=Array.isArray(order.items)?order.items:[];
+    const hay=historyNormalize([order.id,...items.map(i=>i?.title||'')].join(' '));
+    return terms.every(term=>hay.includes(term));
+  }).sort((a,b)=>{
+    const diff=Date.parse(b.created_at)-Date.parse(a.created_at);
+    return (sort==='old'?-diff:diff)||String(a.id).localeCompare(String(b.id));
+  });
+}
 async function loadProfilePurchases(userId){
-  const list=el('profileOrders'),reviews=el('profileReviews');
-  showProfileEmpty(list,'Carregando compras…');
-  showProfileEmpty(reviews,'Carregando avaliações…');
-  const orders=await sb.from('nexora_orders')
-    .select('id,user_id,status,amount_cents,created_at,items').eq('user_id',userId)
-    .in('status',['paid','delivered']).order('created_at',{ascending:false}).order('id');
-  if(!stillViewingProfile(userId))return;
-  if(orders.error){
-    showProfileEmpty(list,'Não foi possível carregar suas compras.');
-    showProfileEmpty(reviews,'Não foi possível carregar suas avaliações.');
-    return;
-  }
-  const purchases=orders.data.filter(order=>order.status==='paid'||order.status==='delivered');
-  countActivity('purchaseCount',purchases.length);
-  if(!purchases.length){
-    showZero(list,'orders');countActivity('ratingCount',0);showZero(reviews,'ratings');
-    return;
-  }
-  list.replaceChildren(...purchases.map(profileOrderCard));
-  const r=await sb.from('nexora_reviews').select('rating,body')
-    .eq('direction','buyer').in('order_id',purchases.map(order=>order.id));
-  if(!stillViewingProfile(userId))return;
-  if(r.error){showProfileEmpty(reviews,'Não foi possível carregar suas avaliações.');return}
-  countActivity('ratingCount',r.data.length);if(!r.data.length){showZero(reviews,'ratings');return}
-  reviews.replaceChildren(...r.data.map(review=>{
-    const entry=node('article');entry.className='profileRating';
-    entry.append(node('strong','★'.repeat(review.rating)+' · '+review.rating+'/5'),node('p',review.body||'Sem comentário'));
-    return entry;
-  }));
+  const epoch=++profileHistoryEpoch,valid=()=>epoch===profileHistoryEpoch&&stillViewingProfile(userId);
+  if(!valid())return;
+  const list=el('profileOrders'),reviews=el('profileReviews'),tools=el('purchaseTools'),refresh=el('historyRefresh');
+  const controls=['historySearch','historyStatus','historySort'].map(el);
+  const showLoading=()=>{for(const control of controls){control.disabled=true;control.oninput=null;control.onchange=null}refresh.disabled=true;el('historyResult').textContent='Consultando pedidos…'};
+  tools.hidden=false;showLoading();refresh.onclick=()=>void loadProfilePurchases(userId);
+  for(const id of ['historyTotal','historyWaiting','historyDelivered'])el(id).textContent='—';
+  showProfileEmpty(list,'Carregando compras…');showProfileEmpty(reviews,'Carregando avaliações…');
+  try{
+    const orders=await sb.from('nexora_orders')
+      .select('id,user_id,status,amount_cents,created_at,delivered_at,items').eq('user_id',userId)
+      .in('status',['paid','delivered']).order('created_at',{ascending:false}).order('id');
+    if(!valid())return;
+    if(orders.error||!Array.isArray(orders.data))throw Error('orders unavailable');
+    const purchases=orders.data.filter(order=>order.user_id===userId&&(order.status==='paid'||order.status==='delivered'));
+    countActivity('purchaseCount',purchases.length);
+    el('historyTotal').textContent=String(purchases.length);
+    el('historyWaiting').textContent=String(purchases.filter(p=>p.status==='paid').length);
+    el('historyDelivered').textContent=String(purchases.filter(p=>p.status==='delivered').length);
+    const render=()=>{
+      if(!valid())return;
+      const shown=filterProfileHistory(purchases,controls[0].value,controls[1].value,controls[2].value);
+      el('historyResult').textContent=shown.length+' de '+purchases.length+' pedidos carregados'+(purchases.length>=1000?' · até 1.000 pedidos mais recentes':'');
+      if(!purchases.length){showZero(list,'orders');return}
+      if(!shown.length){const empty=node('div');empty.className='historyEmpty';empty.append(node('p','Nenhum pedido corresponde aos filtros.'));const clear=node('button','Limpar filtros');clear.type='button';clear.className='profileSecondary';clear.onclick=()=>{controls[0].value='';controls[1].value='all';controls[2].value='new';render()};empty.append(clear);list.replaceChildren(empty);return}
+      list.replaceChildren(...shown.map(profileOrderCard));
+    };
+    for(const control of controls){control.disabled=false;control[control.tagName==='INPUT'?'oninput':'onchange']=render}
+    refresh.disabled=false;render();
+    if(!purchases.length){countActivity('ratingCount',0);showZero(reviews,'ratings');return}
+    const r=await sb.from('nexora_reviews').select('rating,body')
+      .eq('direction','buyer').in('order_id',purchases.map(order=>order.id));
+    if(!valid())return;
+    if(r.error){showProfileEmpty(reviews,'Não foi possível carregar suas avaliações.');return}
+    countActivity('ratingCount',r.data.length);if(!r.data.length){showZero(reviews,'ratings');return}
+    reviews.replaceChildren(...r.data.map(review=>{
+      const entry=node('article');entry.className='profileRating';
+      entry.append(node('strong','★'.repeat(review.rating)+' · '+review.rating+'/5'),node('p',review.body||'Sem comentário'));
+      return entry;
+    }));
+  }catch{if(valid()){el('historyResult').textContent='Falha ao consultar pedidos. Use Atualizar para tentar novamente.';showProfileEmpty(list,'Não foi possível carregar suas compras.');showProfileEmpty(reviews,'Não foi possível carregar suas avaliações.');refresh.disabled=false}}
 }
 el('profileNav').onclick=async()=>{
   if(!loggedIn){requestLogin();return}
@@ -1444,6 +1474,7 @@ el('profileNav').onclick=async()=>{
   const name=u.user_metadata?.display_name||u.user_metadata?.name||'';
   el('accountTitle').textContent=name||'Minha conta';
   el('savedStatus').textContent='';
+  el('historySearch').value='';el('historyStatus').value='all';el('historySort').value='new';
   for(const id of ['purchaseCount','savedCount','ratingCount'])countActivity(id,null);
   el('profileName').value=name;el('profileEmail').textContent=u.email;
   el('profileInitial').textContent=(name||u.email||'N').trim().charAt(0).toLocaleUpperCase('pt-BR');
@@ -2363,10 +2394,11 @@ function profileOrderCard(order){
   const titles=(Array.isArray(order.items)?order.items:[]).map(item=>item.title).filter(Boolean);
   const main=node('div');main.className='profileOrderInfo';
   const delivered=order.status==='delivered';
-  const status=node('span',delivered?'Entregue':'Pago');
+  const status=node('span',delivered?'Entregue':'Pago · aguardando entrega');
   status.className='profileOrderStatus';status.dataset.delivered=String(delivered);
   const date=new Date(order.created_at).toLocaleDateString('pt-BR');
   main.append(status,node('h3',titles.join(', ')||'Pedido'),node('p','Pedido '+order.id.slice(0,8)+' · '+date));
+  if(delivered&&order.delivered_at)main.append(node('p','Entregue em '+new Date(order.delivered_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})));
   const actions=node('div');actions.className='profileOrderActions';
   const chat=node('button','Abrir atendimento');chat.className='profileSecondary';
   chat.onclick=()=>{closeProfile();void openPurchaseChats(order.id)};
@@ -3980,4 +4012,4 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 #restockButton{width:100%;margin-top:8px}#restockStatus{font-size:.85rem;line-height:1.45;margin:6px 0}.choiceButton[data-soldout="true"]{opacity:.72}.choiceButton[data-soldout="true"][aria-pressed="true"]{opacity:1}
 .restockEntry{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--stroke,#ffffff22);flex-wrap:wrap}.restockEntry>div{flex:1 1 180px;display:grid;gap:5px}.restockEntry small{opacity:.8}.restockEntry button{min-height:36px}.activityNav{flex-wrap:wrap}#restockBell{padding:10px 0;border-bottom:1px solid #ffffff25}#restockBell h3{font-size:.85rem;margin:0 0 8px}#restockBellRows{max-height:40vh;overflow:auto}
 </style><style>.loyaltyCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loyaltyTile{border:1px solid var(--stroke,#ffffff25);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}.loyaltyTile h3,.loyaltyTile h4,.loyaltyTile p{margin:0}.loyaltyTile p{font-size:.9rem;line-height:1.5}.loyaltyTile input{min-width:0;width:100%;font-size:.85rem}.loyaltyTile form{display:grid;gap:8px}.loyaltyNumber{display:grid;gap:3px;padding:10px 0}.loyaltyNumber strong,.loyaltyAdmin strong{font-size:1.8rem}.loyaltyWallet{grid-column:1/-1}.loyaltyAdmin{display:flex;flex-wrap:wrap;gap:25px;margin:20px 0}.loyaltyAdmin>div{display:grid;gap:6px} @media(max-width:650px){.loyaltyCards{grid-template-columns:1fr}.loyaltyTile{padding:15px}}</style><style>.opsKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.opsKpis>div{border:1px solid var(--stroke,#ffffff25);border-radius:12px;padding:14px;display:grid;gap:6px}.opsKpis strong{font-size:1.45rem;overflow-wrap:anywhere}#opsReport .line5{flex-wrap:wrap}#opsRanking,#opsStock,#opsLoyalty{overflow:auto}@media(max-width:850px){.opsKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.opsKpis{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/vitrine.css"><style>.profileDigitalFiles{grid-column:1/-1;flex:1 0 100%;width:100%;min-width:0;border-top:1px solid #ffffff25;padding:14px 0 0;display:grid;gap:9px}.profileDigitalFiles[hidden]{display:none!important}.profileDigitalFiles h4,.profileDigitalFiles p{margin:0}.profileDigitalFiles p{font-size:.85rem;line-height:1.5;opacity:.86}.profileDigitalFiles .privateDownloadButton{width:fit-content;max-width:100%;overflow-wrap:anywhere;text-align:left;background:#153e37;color:#b4ffeb;border:1px solid #466b67;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}.privateDownloadButton:disabled{opacity:.6;cursor:wait}.profileOrderCard:has(.profileDigitalFiles:not([hidden])){flex-wrap:wrap}.profileOrderActions{flex-wrap:wrap}.profileOrderActions button{max-width:100%}</style>
-</html>
+<style>.purchaseTools{display:grid;gap:14px;margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid #ffffff20}.purchaseTools[hidden]{display:none!important}.purchaseSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.purchaseSummary span{display:grid;gap:5px;padding:12px;border:1px solid #ffffff20;border-radius:12px;font-size:12px;line-height:1.35}.purchaseSummary strong{font-size:23px;color:inherit;font-variant-numeric:tabular-nums}.purchaseFilters{display:grid;grid-template-columns:minmax(160px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto;gap:8px;align-items:end}.purchaseFilters label{display:grid;gap:5px;font-size:12px;min-width:0}.purchaseFilters input,.purchaseFilters select{width:100%;min-width:0;font:inherit;font-size:13px;padding:9px;border-radius:9px;background:#161923;border:1px solid #ffffff30;color:#edf0fa;min-height:38px}.purchaseFilters button{min-height:38px}.purchaseTools p{margin:0;font-size:12px;opacity:.85}.historyEmpty{display:grid;justify-items:start;gap:10px;padding:16px;border:1px dashed #ffffff25;border-radius:12px}.historyEmpty p{margin:0}@media(max-width:850px){.purchaseFilters{grid-template-columns:1fr 1fr}.purchaseFilters label:first-child{grid-column:1/-1}}@media(max-width:420px){.purchaseSummary span{padding:8px;font-size:11px}.purchaseSummary strong{font-size:20px}.purchaseFilters{grid-template-columns:1fr}.purchaseFilters label:first-child{grid-column:auto}}</style></html>
