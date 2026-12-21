@@ -446,14 +446,14 @@ window.setNexoraSlides=slides=>{
     <div class="jxHead"><h1 id="chatTitle">Chat de compra</h1><button id="chatProfile" type="button"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5M7.5 4.5l9 5"/></svg> Compras</button></div>
     <div id="inboxState" class="zeroState" role="status"></div>
     <div class="inbox" hidden>
-      <aside class="threads"><h2>Pedidos</h2><div id="chatOrders"></div></aside>
+      <aside class="threads"><div class="threadListHeading"><h2>Conversas</h2><p>Seus pedidos confirmados</p></div><div id="chatOrders"></div></aside>
       <div class="conversation">
         <div class="threadTop">
           <button type="button" id="seeThreads" aria-label="Lista de pedidos"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4l6-6m-6 6 6 6"/></svg></button>
-          <div><h2 id="threadTitle">Atendimento</h2><p id="chatHint" role="status"></p></div>
+          <span class="chatPeerAvatar" id="chatPeerAvatar" aria-hidden="true">N</span><div class="chatPeerInfo"><small id="chatPeerName">Nexora Digital · Atendimento</small><h2 id="threadTitle">Atendimento</h2><p id="chatHint" role="status"></p></div>
           <button id="chatRefresh" aria-label="Atualizar mensagens" title="Atualizar mensagens" hidden><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v6h-6m6 0a8.4 8.4 0 0 0-16-1M4 20v-6h6m-6 0a8.4 8.4 0 0 0 16 1"/></svg></button>
         </div>
-        <section id="postOrderCard" class="postOrderCard" hidden aria-label="Acompanhamento do pedido"></section><section id="digitalDownloads" class="digitalDownloads" hidden aria-label="Arquivos da compra"></section><div id="chatMessages" aria-label="Mensagens do pedido" role="log" aria-live="polite"></div>
+        <details id="chatOrderDetails" class="chatOrderDetails" hidden><summary><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10"/></svg> Pedido e arquivos</span><span class="chatOrderChevron" aria-hidden="true">⌄</span></summary><section id="postOrderCard" class="postOrderCard" hidden aria-label="Acompanhamento do pedido"></section><section id="digitalDownloads" class="digitalDownloads" hidden aria-label="Arquivos da compra"></section></details><div id="chatMessages" aria-label="Mensagens do pedido" role="log" aria-live="polite"></div>
         <form id="messageForm" hidden>
           <label class="upload" title="Anexar arquivo"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13 16 5a4 4 0 1 1 6 6l-9 9a6 6 0 1 1-9-9l9-9M8 13a2 2 0 1 0 3 3l8-8"/></svg><input aria-label="Anexar arquivo" id="chatFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
           <input id="messageBody" maxlength="4000" placeholder="Escreva uma mensagem…" aria-label="Mensagem" autocomplete="off">
@@ -808,27 +808,35 @@ function threadCaption(order){
   return (Array.isArray(order.items)?order.items:[]).map(i=>i.title).filter(Boolean).join(', ')||'Pedido #'+order.id.slice(0,8)
 }
 el('purchaseChatNav').onclick=()=>openPurchaseChats();
-async function openPurchaseChats(orderId){
+async function openPurchaseChats(orderId,paymentJustConfirmed=false){
   if(!loggedIn){requestLogin();return}
   accountRoute('#chat');closeNav();supportChat=false;
   const version=++inboxVersion,user=checkoutUser,chat=el('purchaseChatPage'),state=el('inboxState'),list=el('chatOrders');
   selectedChat=null;chat.classList.remove('staffChat');chat.hidden=false;
+  if(paymentJustConfirmed&&orderId)saveAccountContext('chat',user,orderId);
   document.body.classList.add('chatPage');window.scrollTo(0,0);
   state.hidden=false;state.textContent='Carregando pedidos…';inboxPanel.hidden=true;list.replaceChildren();
-  const r=await sb.from('nexora_orders').select('id,status,created_at,user_id,items,delivered_at').eq('user_id',user).in('status',['paid','delivered']).order('created_at',{ascending:false});
-  if(version!==inboxVersion||user!==checkoutUser||chat.hidden||supportChat)return;
+  const active=()=>version===inboxVersion&&user===checkoutUser&&!chat.hidden&&!supportChat;
+  const query=()=>sb.from('nexora_orders').select('id,status,created_at,user_id,items,delivered_at').eq('user_id',user).in('status',['paid','delivered']).order('created_at',{ascending:false});
+  let r=await query();
+  for(let attempt=0;paymentJustConfirmed&&active()&&!r.error&&!r.data.some(order=>String(order.id)===String(orderId))&&attempt<3;attempt++){
+    state.textContent='Pagamento confirmado. Preparando sua conversa…';await new Promise(resolve=>setTimeout(resolve,1000+attempt*500));if(!active())return;r=await query()
+  }
+  if(!active())return;
   if(r.error){
-    const retry=node('button','Tentar novamente');retry.onclick=()=>openPurchaseChats(orderId);
+    const retry=node('button','Tentar novamente');retry.onclick=()=>openPurchaseChats(orderId,paymentJustConfirmed);
     state.replaceChildren(node('p','Não foi possível carregar seus pedidos.'),retry);return
   }
+  if(orderId&&!r.data.some(order=>String(order.id)===String(orderId))){const retry=node('button','Tentar novamente');retry.onclick=()=>openPurchaseChats(orderId,paymentJustConfirmed);const all=node('button','Ver minhas compras');all.onclick=()=>{saveAccountContext('chat',user,'');void openPurchaseChats()};state.replaceChildren(node('p',paymentJustConfirmed?'Pagamento confirmado. O atendimento deste pedido ainda está sendo preparado.':'Não foi possível localizar a conversa deste pedido.'),retry,all);return}
   if(!r.data.length){state.replaceChildren(el('empty-chat').content.cloneNode(true));return}
   for(const x of r.data){
     const b=node('button');b.type='button';b.dataset.order=x.id;
     const meta=node('small','#'+x.id.slice(0,8)+' · '+new Date(x.created_at).toLocaleDateString('pt-BR'));
-    b.append(node('strong',threadCaption(x)),meta,node('small',x.status==='delivered'?'Entregue':'Pago'));
+    const avatar=node('span',(threadCaption(x).trim()[0]||'N').toUpperCase());avatar.className='threadAvatar';avatar.setAttribute('aria-hidden','true');const copy=node('span');copy.className='threadPreview';copy.append(node('strong',threadCaption(x)),meta);
+    const status=node('small',x.status==='delivered'?'Entregue':'Pago');status.className='threadState';b.append(avatar,copy,status);
     b.onclick=()=>selectChat(x);list.append(b)
   }
-  const requested=r.data.find(order=>order.id===orderId);
+  const requested=r.data.find(order=>String(order.id)===String(orderId));
   if(!requested&&r.data.length>1&&matchMedia('(max-width:760px)').matches){
     state.hidden=true;inboxPanel.hidden=false;inboxPanel.classList.add('threadList');return
   }
@@ -851,6 +859,8 @@ function setupInbox(x){
   el('inboxState').hidden=true;inboxPanel.hidden=false;inboxPanel.classList.remove('threadList');
   el('seeThreads').hidden=staff||el('chatOrders').children.length<2;
   el('threadTitle').title=el('threadTitle').textContent=threadCaption(x);
+  el('chatPeerAvatar').textContent=staff?'C':'N';el('chatPeerName').textContent=staff?'Cliente · Chat de compra':'Nexora Digital · Atendimento';
+  const details=el('chatOrderDetails');details.hidden=staff;details.open=false;
   for(const b of el('chatOrders').children){
     if(b.dataset.order===x.id){
       b.setAttribute('aria-current','true');
@@ -965,7 +975,11 @@ function renderPix(p){
   el('timeRow').hidden=!waiting;el('pixRetry').hidden=!ended;el('pixCancel').hidden=!waiting;
   el('pixCheck').hidden=!waiting;
   el('pixChat').hidden=!approved;
-  el('pixStatus').textContent=approved?'Pagamento aprovado. Seu chat de compra está disponível.':expired?'Pix vencido. Volte ao carrinho para gerar outro.':p.status==='cancelled'?'Pagamento cancelado.':ended?'Este pagamento foi encerrado.':pixExpires&&Date.now()+pixOffset>=pixExpires?'Prazo encerrado. Aguardando o status final do Mercado Pago.':'Aguardando pagamento. O status é atualizado automaticamente.';
+  el('pixStatus').textContent=approved?'Pagamento aprovado. Abrindo seu atendimento…':expired?'Pix vencido. Volte ao carrinho para gerar outro.':p.status==='cancelled'?'Pagamento cancelado.':ended?'Este pagamento foi encerrado.':pixExpires&&Date.now()+pixOffset>=pixExpires?'Prazo encerrado. Aguardando o status final do Mercado Pago.':'Aguardando pagamento. O status é atualizado automaticamente.';
+  if(approved&&activePix){
+    const order=activePix,user=checkoutUser;
+    queueMicrotask(()=>{if(activePix!==order||!user||checkoutUser!==user||order.userId!==user||el('pixPage').hidden)return;closePix();void openPurchaseChats(order.id,true)})
+  }
 }
 async function checkPix(action='status'){
   if(!activePix||pixFinished||pixBusy)return;
@@ -994,7 +1008,7 @@ function openPix(order,p){
 el('pixBack').onclick=()=>returnToStore('');
 el('pixCheck').onclick=()=>checkPix();
 el('pixCancel').onclick=()=>{if(confirm('Cancelar esta cobrança Pix?'))checkPix('cancel')};
-el('pixChat').onclick=()=>{const id=activePix?.id;closePix();void openPurchaseChats(id)};
+el('pixChat').onclick=()=>{const id=activePix?.id;if(!id||!pixFinished)return;closePix();void openPurchaseChats(id,true)};
 el('pixCopy').onclick=async()=>{try{await navigator.clipboard.writeText(el('pixCode').value);el('pixCopyFeedback').textContent='Código copiado.'}catch{el('pixCode').select();el('pixCopyFeedback').textContent='Código selecionado. Copie pelo teclado.'}};
 function restoreCartRoute(){
   const identify=location.hash==='#carrinho/identificacao';
@@ -1046,9 +1060,25 @@ el('checkoutForm').onsubmit=async e=>{
   }catch(error){notice.textContent=error.message;if(error.message.includes('sem estoque'))await loadPromos()}
   finally{btn.disabled=false;journey.querySelector('.journeyTop').inert=false;el('backCart').disabled=false}
 };
-let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;if(!supportChat&&x.user_id===checkoutUser)saveAccountContext('chat',checkoutUser,x.id);void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Atendimento encerrado':'Atendimento do pedido '+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){const x=selectedChat;if(!x)return;const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');if(selectedChat!==x)return;const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}messageSnapshot=snapshot;void markMessages(x,r.data);const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();const u=(await sb.auth.getUser()).data.user;if(selectedChat!==x)return;
-if(!r.data.length){const p=node('p',x.status==='paid'?'Ainda não há mensagens. Escreva abaixo para iniciar a conversa.':'Este pedido não tem mensagens.');p.className='quiet';list.append(p)}
-for(const m of r.data){const b=node('div');b.className='chatBubble'+(m.sender_id===u?.id?' mine':'');b.append(node('small',(m.sender_id===u?.id?'Você':m.sender_id===x.user_id?'Cliente':'Atendimento')+' · '+new Date(m.created_at).toLocaleString('pt-BR')),node('p',m.body));if(m.attachment_path)b.append(chatAttachmentButton(m));list.append(b)}if(atBottom)list.scrollTop=list.scrollHeight}el('chatRefresh').onclick=()=>{if(selectedChat){void refreshDigitalDownloads(selectedChat);void renderPostOrder(selectedChat)}return refreshMessages()};
+let selectedChat=null, supportChat=false, messageSnapshot='';async function selectChat(x){selectedChat=x;if(!supportChat&&x.user_id===checkoutUser)saveAccountContext('chat',checkoutUser,x.id);void refreshDigitalDownloads(x);setupInbox(x);el('messageForm').reset();el('chatFileStatus').textContent='';messageSnapshot='';el('chatMessages').replaceChildren();el('deliveryStatus').textContent='';el('deliverOrder').hidden=!(supportChat&&x.status==='paid'&&x.user_id!==checkoutUser&&!el('adminBadge').hidden);el('chatHint').textContent=x.status==='delivered'?'Entregue · conversa encerrada':x.status==='paid'?'Pagamento confirmado · Pedido #'+x.id.slice(0,8):'Atendimento do pedido #'+x.id.slice(0,8);void renderPostOrder(x);el('messageForm').hidden=x.status!=='paid';el('chatRefresh').hidden=false;await refreshMessages();if(selectedChat===x)await setupReview(x)}async function refreshMessages(){
+ const x=selectedChat,user=checkoutUser;if(!x||!user)return;
+ const r=await sb.from('nexora_order_messages').select('id,sender_id,body,created_at,attachment_path,attachment_name').eq('order_id',x.id).order('created_at');
+ if(selectedChat!==x||user!==checkoutUser)return;
+ const list=el('chatMessages');if(r.error){if(!messageSnapshot)list.textContent='Não foi possível carregar mensagens.';return}
+ const snapshot=JSON.stringify(r.data.map(m=>m.id));if(messageSnapshot===snapshot){if(!el('unreadChat').hidden&&r.data.some(m=>unreadIds.has(m.id)))void markMessages(x,r.data);return}
+ const atBottom=!messageSnapshot||list.scrollHeight-list.scrollTop-list.clientHeight<65,priorScroll=list.scrollTop;
+ messageSnapshot=snapshot;void markMessages(x,r.data);list.replaceChildren();
+ if(!r.data.length){const intro=node('div');intro.className='chatWelcome';const icon=node('span','N');icon.setAttribute('aria-hidden','true');intro.append(icon,node('strong','Conversa do pedido'),node('p',x.status==='paid'?'Envie uma mensagem para iniciar o atendimento.':'Este pedido não tem mensagens.'));list.append(intro);return}
+ let lastDate='';
+ for(const m of r.data){
+  const date=new Date(m.created_at),dayLabel=date.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  if(dayLabel!==lastDate){const dateChip=node('div',dayLabel);dateChip.className='chatDateChip';list.append(dateChip);lastDate=dayLabel}
+  const mine=m.sender_id===user,b=node('div');b.className='chatBubble'+(mine?' mine':'');const sender=mine?'Você':m.sender_id===x.user_id?'Cliente':'Atendimento';
+  b.append(node('p',m.body));if(m.attachment_path)b.append(chatAttachmentButton(m));
+  const foot=node('small',sender+' · '+date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}));foot.className='chatMessageMeta';b.append(foot);list.append(b)
+ }
+ if(atBottom)list.scrollTop=list.scrollHeight;else list.scrollTop=priorScroll
+}el('chatRefresh').onclick=()=>{if(selectedChat){void refreshDigitalDownloads(selectedChat);void renderPostOrder(selectedChat)}return refreshMessages()};
 const chatTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 
 async function configureDigitalDelivery(product,variants){
@@ -1306,7 +1336,7 @@ el('messageForm').onsubmit=async e=>{
     path=null;
     if(selectedChat!==x||checkoutUser!==userId)return;
     el('messageForm').reset();status.textContent='';
-    await refreshMessages();
+    await refreshMessages();if(selectedChat===x&&checkoutUser===userId)el('chatMessages').scrollTop=el('chatMessages').scrollHeight;
   }catch(error){
     if(path&&checkoutUser===userId){try{await sb.storage.from('nexora-chat-private').remove([path])}catch{}}
     if(selectedChat===x)status.textContent=error.message==='nexora_chat_closed'?'O atendimento já foi encerrado.':'Não foi possível enviar a mensagem.';
@@ -4189,4 +4219,75 @@ body:has(#adminPanel.menuOpen),body:has(#adminPanel dialog[open]){overflow:hidde
 #adminPanel .questionDone{background:#46c99020;color:inherit;border:1px solid #46c99070}
 #adminPanel #deskQuestionBadge{margin-left:auto;font-size:11px}
 @media(max-width:1000px){#adminPanel .supportHub{grid-template-columns:1fr}#adminPanel .supportHub>button{min-height:64px}}
+</style><style>
+/* Nexora's dedicated messaging workspace */
+body.chatPage .journey{display:flex;flex-direction:column;height:100dvh;min-height:0}
+body.chatPage .journeyTop{flex:none}
+#purchaseChatPage{display:flex;flex-direction:column;min-height:0;flex:1;width:min(100%,1380px);margin:0 auto;padding:19px clamp(14px,3vw,44px) 18px}
+#purchaseChatPage>.jxHead{margin-bottom:14px;flex:none}
+#purchaseChatPage>.jxHead h1{font-size:clamp(22px,2.5vw,29px)}
+#purchaseChatPage .inbox{min-height:0;flex:1;grid-template-columns:minmax(255px,30%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);border-radius:17px;box-shadow:0 10px 28px #0000000a}
+#purchaseChatPage.staffChat .inbox{grid-template-columns:minmax(0,1fr)}
+#purchaseChatPage.staffChat .threads{display:none}
+#purchaseChatPage .threads{display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+#purchaseChatPage .threadListHeading{padding:20px 18px 14px;border-bottom:1px solid var(--stroke)}
+#purchaseChatPage .threadListHeading h2{padding:0;font-size:18px}
+#purchaseChatPage .threadListHeading p{font-size:12px;margin-top:4px}
+#purchaseChatPage #chatOrders{max-height:none;flex:1;min-height:0;padding:8px;gap:4px;overflow:auto}
+#purchaseChatPage #chatOrders>button{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 10px;padding:12px 10px;min-width:0;min-height:70px;border-radius:10px}
+#purchaseChatPage .threadAvatar{grid-row:1/3;align-self:center;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-size:17px;font-weight:750}
+#purchaseChatPage .threadPreview{min-width:0;width:100%;display:grid;gap:4px}
+#purchaseChatPage .threadPreview strong{font-size:13px}
+#purchaseChatPage .threadPreview small{font-size:11px}
+#purchaseChatPage .threadState{grid-column:2;font-size:10px;opacity:.8}
+#purchaseChatPage .conversation{min-height:0;overflow:hidden;background:var(--surface)}
+#purchaseChatPage .threadTop{padding:13px 18px;min-height:70px;flex:none;gap:11px}
+#purchaseChatPage .chatPeerAvatar{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#7651c7,#422c8b);color:#fff;font-size:22px;font-weight:800}
+#purchaseChatPage .chatPeerInfo{min-width:0;flex:1}
+#purchaseChatPage .chatPeerInfo>small{font-size:11px;font-weight:650;display:block;letter-spacing:.025em}
+#purchaseChatPage .threadTop h2{font-size:16px;line-height:1.3;-webkit-line-clamp:1}
+#purchaseChatPage #chatHint{font-size:11px;line-height:1.2;margin-top:3px}
+#purchaseChatPage .chatOrderDetails{flex:none;max-height:43%;overflow:auto;border-bottom:1px solid var(--stroke);background:var(--surface)}
+#purchaseChatPage .chatOrderDetails summary{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;cursor:pointer;font-size:12px;font-weight:650;color:var(--accent);list-style:none}
+#purchaseChatPage .chatOrderDetails summary::-webkit-details-marker{display:none}
+#purchaseChatPage .chatOrderDetails summary>span:first-child{display:flex;align-items:center;gap:8px}
+#purchaseChatPage .chatOrderDetails summary svg{height:17px;width:17px}
+#purchaseChatPage .chatOrderChevron{line-height:1;font-size:20px}
+#purchaseChatPage .chatOrderDetails[open] .chatOrderChevron{transform:rotate(180deg)}
+#purchaseChatPage #chatMessages{flex:1 1 0;height:auto;min-height:0;overflow:auto;gap:9px;padding:17px clamp(12px,2.8vw,38px);background-color:var(--paper);background-image:radial-gradient(circle at 1px 1px,#9b8fd01b 1px,transparent 0);background-size:23px 23px;scrollbar-width:thin}
+#purchaseChatPage .chatDateChip{align-self:center;padding:5px 12px;margin:5px 0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--stroke);color:var(--muted);font-size:11px;font-weight:600}
+#purchaseChatPage .chatBubble{position:relative;max-width:min(78%,600px);padding:10px 12px 7px;border-radius:4px 15px 15px 15px;box-shadow:0 3px 10px #0000000b;background:var(--surface);color:var(--text)}
+#purchaseChatPage .chatBubble.mine{border:1px solid #6950bf;background:#5641a6;color:#fff;border-radius:15px 4px 15px 15px}
+#purchaseChatPage .chatBubble p{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#purchaseChatPage .chatMessageMeta{display:block;text-align:right;font-size:10px;margin-top:5px;line-height:1.3}
+#purchaseChatPage .chatBubble.mine .chatMessageMeta{color:#f0eaff}
+#purchaseChatPage .chatWelcome{display:grid;justify-items:center;gap:8px;text-align:center;max-width:280px;margin:auto;color:var(--muted)}
+#purchaseChatPage .chatWelcome span{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-size:24px;font-weight:800}
+#purchaseChatPage .chatWelcome p{font-size:13px}
+#purchaseChatPage #messageForm{flex:none;gap:9px;padding:11px 15px;background:var(--surface)}
+#purchaseChatPage #messageForm .upload{border-radius:50%;padding:10px;width:42px;height:42px;min-height:42px}
+#purchaseChatPage #messageBody{border-radius:22px;min-height:42px;padding:10px 15px}
+#purchaseChatPage #messageForm button{border-radius:50%;padding:10px;width:44px;height:44px;min-height:44px;background:#7456d6;color:white}
+#purchaseChatPage #messageForm button span{display:none}
+#purchaseChatPage #chatFileStatus{grid-column:1/-1;margin:0;max-height:55px;overflow:auto}
+#purchaseChatPage #reviewForm{flex:none;max-height:45%;overflow:auto}
+#purchaseChatPage #deliverOrder{flex:none;margin:6px 15px 8px}
+@media(max-width:760px){
+ #purchaseChatPage{padding:0 0 max(0px,env(safe-area-inset-bottom));width:100%}
+ #purchaseChatPage>.jxHead{padding:10px 13px;margin:0;min-height:48px}
+ #purchaseChatPage>.jxHead button{min-height:30px;font-size:12px;padding:5px 10px}
+ #purchaseChatPage .inbox{grid-template-columns:minmax(0,1fr);border-radius:0;border-left:0;border-right:0;border-bottom:0}
+ #purchaseChatPage .inbox:not(.threadList) .threads,#purchaseChatPage .inbox.threadList .conversation,#purchaseChatPage.staffChat .threads{display:none}
+ #purchaseChatPage .threadTop{padding:9px 11px;gap:8px;min-height:61px}
+ #purchaseChatPage .chatPeerAvatar{flex-basis:34px;height:34px;border-radius:11px;font-size:18px}
+ #purchaseChatPage .chatPeerInfo>small{font-size:10px}
+ #purchaseChatPage .threadTop h2{font-size:14px}
+ #purchaseChatPage #chatHint{font-size:10px}
+ #purchaseChatPage #seeThreads,#purchaseChatPage #chatRefresh{padding:7px;min-height:35px}
+ #purchaseChatPage .chatOrderDetails summary{padding:8px 12px}
+ #purchaseChatPage #chatMessages{padding:12px 13px;gap:8px}
+ #purchaseChatPage .chatBubble{max-width:87%}
+ #purchaseChatPage #messageForm{padding:9px 10px}
+}
+@media(max-height:470px){#purchaseChatPage>.jxHead{display:none}#purchaseChatPage .threadTop{min-height:45px}}
 </style></html>
